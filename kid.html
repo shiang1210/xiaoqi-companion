@@ -20,329 +20,790 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer onload="window.__xiaoqiGisLoaded && window.__xiaoqiGisLoaded()"></script>
   <style>
-    :root {
-      color-scheme: light;
-      --bg-top: #FFFDF7;
-      --bg-bottom: #FFF3E0;
-      --hero-from: #FFF8EB;
-      --hero-mid: #FFFFFF;
-      --hero-to: #F0FDF9;
-      --hero-border: #FDE68A;
-      --accent: #F59E0B;
-      --accent-dark: #D97706;
-      --accent-soft: #FEF3C7;
-      --accent-text: #92400E;
-      --buddy-glow: #FEF3C7;
-      --buddy-face: #FDE68A;
-      --buddy-stroke: #F59E0B;
-      --buddy-ear: #FBBF24;
-      --buddy-dot: #14B8A6;
-      --quiet-bg-1: #1E293B;
-      --quiet-bg-2: #334155;
+    /* ===== 小奇的房間模式 ===== */
+    :root{
+      color-scheme:dark;
+      --void-1:#070b1d; --void-2:#101a3d; --void-3:#1b2a5e;
+      --glass:rgba(13,20,45,.62); --glass-2:rgba(255,255,255,.10);
+      --ink:#f4f7ff; --ink-dim:#c3cdf2; --accent:#ffb84d; --accent-2:#ff7a93;
+      --wall-l:#f3e3cf; --wall-r:#e8d7c3; --floor-1:#c98d5a; --floor-2:#a96f42;
+      --sky-1:#8fd8ff; --sky-2:#e8fbff; --beam:rgba(255,236,170,.35);
+      --lamp-glow:rgba(255,196,96,.35); --scene-filter:brightness(1.02) saturate(1.05);
+      --panel-bg:rgba(255,252,246,.94); --panel-ink:#26304d;
     }
+    body[data-daynight="night"]{
+      --void-1:#04060f; --void-2:#0a1030; --void-3:#16204d;
+      --wall-l:#8d7f96; --wall-r:#776a8c; --floor-1:#7c5638; --floor-2:#5d3f2a;
+      --sky-1:#101d4d; --sky-2:#2a3a7d; --beam:rgba(150,180,255,.10);
+      --lamp-glow:rgba(255,180,80,.75); --scene-filter:brightness(.82) saturate(.92);
+      --panel-bg:rgba(24,30,58,.94); --panel-ink:#eef2ff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; overflow:hidden; color:var(--ink);
+      font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+      background:
+        radial-gradient(1100px 620px at 50% 30%,var(--void-3) 0%,transparent 62%),
+        radial-gradient(700px 420px at 82% 88%,rgba(255,150,90,.14),transparent 60%),
+        radial-gradient(640px 420px at 12% 82%,rgba(90,160,255,.14),transparent 60%),
+        linear-gradient(180deg,var(--void-2),var(--void-1) 72%);
+      -webkit-tap-highlight-color:transparent;
+      transition:background .8s ease;
+    }
+    .stars-bg{position:fixed;inset:0;pointer-events:none;opacity:.55;
+      background-image:radial-gradient(1.6px 1.6px at 12% 18%,#fff 50%,transparent 51%),
+      radial-gradient(1.2px 1.2px at 78% 12%,#cfe0ff 50%,transparent 51%),
+      radial-gradient(1.4px 1.4px at 62% 34%,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 30% 8%,#ffe9c4 50%,transparent 51%),
+      radial-gradient(1.3px 1.3px at 90% 42%,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 5% 52%,#cfe0ff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 16%,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 70% 62%,#ffe9c4 50%,transparent 51%);}
+    body[data-daynight="day"] .stars-bg{opacity:.18}
+    button{font-family:inherit;cursor:pointer}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+    .kid-btn{transition:transform .14s cubic-bezier(.34,1.56,.64,1),box-shadow .14s ease,background-color .2s ease}
+    .kid-btn:active{transform:scale(.96)}
+    .mirror-video{transform:scaleX(-1)}
+    .fade-in{animation:fadeIn .22s ease-out}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .chat-scroll::-webkit-scrollbar{width:6px}
+    .chat-scroll::-webkit-scrollbar-thumb{background:#b9c4e8;border-radius:9999px}
+    .eq-bar{animation:eqBounce .7s ease-in-out infinite alternate}
+    @keyframes eqBounce{from{height:22%}to{height:95%}}
+    .eq-paused{animation:none!important;height:22%!important}
+    .pulse-ring{animation:pulseRing 2.6s ease-in-out infinite}
+    @keyframes pulseRing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.05);opacity:.88}}
+    .theme-accent-bg{background:linear-gradient(135deg,#ffb84d,#ff7a93);color:#fff}
+    .theme-quiet-bg{background:linear-gradient(180deg,#1e2a5e,#101a3d)}
 
-    body[data-theme="mint"] {
-      --bg-top: #F7FDF9;
-      --bg-bottom: #E6F7EE;
-      --hero-from: #ECFDF5;
-      --hero-mid: #FFFFFF;
-      --hero-to: #F0FDFA;
-      --hero-border: #A7F3D0;
-      --accent: #10B981;
-      --accent-dark: #059669;
-      --accent-soft: #D1FAE5;
-      --accent-text: #065F46;
-      --buddy-glow: #D1FAE5;
-      --buddy-face: #A7F3D0;
-      --buddy-stroke: #10B981;
-      --buddy-ear: #34D399;
-      --buddy-dot: #F59E0B;
-      --quiet-bg-1: #134E4A;
-      --quiet-bg-2: #1E3A5F;
-    }
+    /* 登入 */
+    #loginView{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
+    #loginView.hidden{display:none}
+    .login-card{width:min(480px,94vw);text-align:center;padding:34px 30px;border-radius:32px;
+      background:var(--glass);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px);
+      box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+    .login-card h1{margin:10px 0 6px;font-size:32px;font-weight:900;letter-spacing:.02em}
+    .login-card p{color:var(--ink-dim);line-height:1.7;font-weight:600}
+    #loginStatus{margin-top:16px;border-radius:16px;border:1px solid rgba(255,200,110,.5);
+      background:rgba(255,180,80,.14);color:#ffe2b0;padding:10px 14px;font-size:14px;font-weight:700;line-height:1.6}
+    #loginStatus.hidden{display:none}
+    #googleLoginButton{margin-top:22px;display:flex;justify-content:center;min-height:44px}
 
-    body[data-theme="sky"] {
-      --bg-top: #F5FAFF;
-      --bg-bottom: #E6F2FF;
-      --hero-from: #EFF6FF;
-      --hero-mid: #FFFFFF;
-      --hero-to: #F0F9FF;
-      --hero-border: #BAE6FD;
-      --accent: #0EA5E9;
-      --accent-dark: #0284C7;
-      --accent-soft: #E0F2FE;
-      --accent-text: #075985;
-      --buddy-glow: #E0F2FE;
-      --buddy-face: #BAE6FD;
-      --buddy-stroke: #0EA5E9;
-      --buddy-ear: #38BDF8;
-      --buddy-dot: #FBBF24;
-      --quiet-bg-1: #1E3A8A;
-      --quiet-bg-2: #1E293B;
-    }
+    /* App 滿版 */
+    #appView{position:fixed;inset:0;height:100dvh;display:none;flex-direction:column}
+    #appView.flex{display:flex}
+    #appView.hidden{display:none}
+    .topbar{position:relative;z-index:30;display:flex;align-items:flex-start;justify-content:space-between;
+      gap:8px;padding:10px 12px 0;pointer-events:none}
+    .topbar>*{pointer-events:auto}
+    .glass-pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:7px 13px;
+      background:var(--glass);border:1px solid rgba(255,255,255,.20);color:var(--ink);
+      backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.35);font-weight:800;font-size:13px}
+    .top-btn{min-height:40px;min-width:40px;justify-content:center}
+    .top-btn:hover{background:rgba(30,42,90,.75)}
+    .top-btn svg{width:17px;height:17px}
+    .star-pill{color:#ffd98a}
+    .star-pill svg{width:16px;height:16px;fill:#ffc94d;color:#ffc94d}
+    #btnGoHome{font-size:15px}
+    .greeting-card{position:absolute;left:14px;bottom:118px;z-index:25;max-width:min(340px,72vw);
+      border-radius:22px;padding:13px 16px;background:var(--glass);border:1px solid rgba(255,255,255,.18);
+      backdrop-filter:blur(14px);box-shadow:0 16px 40px rgba(0,0,0,.4)}
+    .greeting-card h1{margin:0;font-size:19px;font-weight:900;line-height:1.35}
+    .greeting-card .sub{margin:5px 0 9px;font-size:12.5px;color:var(--ink-dim);font-weight:600;line-height:1.6}
+    #connectionBanner{margin:0 0 9px;border-radius:14px;border:1px solid rgba(255,200,110,.55);
+      background:rgba(255,180,80,.16);color:#ffe2b0;padding:8px 11px;font-size:12.5px;font-weight:700;line-height:1.6}
+    #connectionBanner.hidden{display:none}
+    #deviceStatusLine{margin:9px 0 0;font-size:11px;font-weight:700;color:var(--ink-dim);
+      display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    #deviceStatusDot{display:inline-block;width:8px;height:8px;border-radius:99px}
+    #btnOpenDeviceGuide{background:none;border:none;color:#ffd98a;font-weight:800;text-decoration:underline;padding:2px}
+    #btnHomeSpeakGreeting{border:none;border-radius:999px;padding:8px 15px;font-weight:900;font-size:13px;
+      display:inline-flex;align-items:center;gap:6px;box-shadow:0 8px 20px rgba(255,140,90,.35)}
+    #btnHomeSpeakGreeting svg{width:15px;height:15px}
 
-    body[data-theme="berry"] {
-      --bg-top: #FFF8FA;
-      --bg-bottom: #FCEBF2;
-      --hero-from: #FDF2F8;
-      --hero-mid: #FFFFFF;
-      --hero-to: #FFF7ED;
-      --hero-border: #FBCFE8;
-      --accent: #EC4899;
-      --accent-dark: #DB2777;
-      --accent-soft: #FCE7F3;
-      --accent-text: #9D174D;
-      --buddy-glow: #FCE7F3;
-      --buddy-face: #FBCFE8;
-      --buddy-stroke: #EC4899;
-      --buddy-ear: #F472B6;
-      --buddy-dot: #F59E0B;
-      --quiet-bg-1: #4C1D42;
-      --quiet-bg-2: #312E81;
-    }
+    /* 房間舞台 */
+    .room-wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+    .room-stage{position:relative;width:min(1180px,100vw,calc((100dvh - 150px)*1.25));
+      aspect-ratio:1000/800;max-height:100%}
+    .room-svg{position:absolute;inset:0;width:100%;height:100%;filter:var(--scene-filter) drop-shadow(0 42px 55px rgba(0,0,0,.55));
+      transition:filter .8s ease}
+    .room-tint{position:absolute;inset:0;pointer-events:none;border-radius:50%;
+      background:radial-gradient(60% 55% at 50% 46%,transparent 55%,rgba(4,8,28,.38) 100%)}
+    .fg-blur{position:absolute;bottom:-4%;width:24%;height:30%;pointer-events:none;filter:blur(7px);opacity:.5;z-index:18}
+    .fg-blur.left{left:-5%;background:radial-gradient(closest-side at 30% 90%,rgba(46,120,80,.85),transparent 72%)}
+    .fg-blur.right{right:-5%;background:radial-gradient(closest-side at 70% 90%,rgba(36,96,74,.85),transparent 72%)}
+    .wall-l{fill:var(--wall-l)} .wall-r{fill:var(--wall-r)}
+    .sky-1{stop-color:var(--sky-1)} .sky-2{stop-color:var(--sky-2)}
+    .beam{fill:var(--beam)} .lamp-glow{fill:var(--lamp-glow)}
+    .sky-night{opacity:0;transition:opacity .8s} .sky-day{opacity:1;transition:opacity .8s}
+    body[data-daynight="night"] .sky-night{opacity:1}
+    body[data-daynight="night"] .sky-day{opacity:0}
+    .lamp-on{opacity:.25;transition:opacity .8s}
+    body[data-daynight="night"] .lamp-on{opacity:1}
 
-    body {
-      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
-      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
-      color: #1E293B;
-      -webkit-tap-highlight-color: transparent;
-      transition: background 0.3s ease;
+    /* 熱點 */
+    .hotspot{position:absolute;z-index:12;background:transparent;border:2px solid transparent;border-radius:22px;padding:0}
+    .hotspot .hs-label{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translate(-50%,4px);
+      white-space:nowrap;background:rgba(10,16,42,.88);color:#fff;font-size:12.5px;font-weight:900;
+      padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);
+      opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 8px 20px rgba(0,0,0,.4)}
+    .hotspot:hover,.hotspot:focus-visible{border-color:rgba(255,214,140,.85);
+      background:radial-gradient(closest-side,rgba(255,205,120,.20),transparent 78%)}
+    .hotspot:hover .hs-label,.hotspot:focus-visible .hs-label{opacity:1;transform:translate(-50%,0)}
+    .mirror-frame{position:absolute;z-index:11;overflow:hidden;border-radius:46% 46% 44% 44%/38% 38% 40% 40%;
+      border:3px solid rgba(255,226,170,.75);background:linear-gradient(160deg,rgba(190,225,255,.35),rgba(90,130,200,.25));
+      box-shadow:inset 0 0 24px rgba(255,255,255,.35),0 10px 24px rgba(0,0,0,.35);pointer-events:none}
+    #kidCameraVideo{width:100%;height:100%;object-fit:cover}
+    #kidCameraVideo.hidden{display:none}
+    #camLiveBadge{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);background:#10b981;color:#fff;
+      font-size:10px;font-weight:900;padding:2px 9px;border-radius:999px;white-space:nowrap}
+    #camLiveBadge.hidden{display:none}
+
+    /* 小奇人物 */
+    #xiaoqiChar{position:absolute;z-index:15;width:clamp(92px,14.5%,152px);transform:translate(-50%,-100%);
+      background:none;border:none;padding:0;text-align:center}
+    #xiaoqiChar .char-shadow{display:block;width:72%;height:13px;margin:-9px auto 0;border-radius:50%;
+      background:radial-gradient(closest-side,rgba(20,12,4,.5),transparent 78%);filter:blur(2px)}
+    .char-flip{display:block;transition:transform .35s ease}
+    .char-svg{width:100%;height:auto;display:block;overflow:visible;
+      filter:drop-shadow(0 6px 8px rgba(30,16,4,.28))}
+    #xiaoqiBubble{position:absolute;left:50%;bottom:calc(100% - 6px);transform:translate(-50%,0);
+      width:max-content;max-width:190px;background:rgba(255,253,248,.96);color:#2c3350;
+      font-size:13.5px;font-weight:800;line-height:1.45;padding:8px 13px;border-radius:16px;
+      box-shadow:0 10px 24px rgba(0,0,0,.35);pointer-events:none;z-index:3}
+    #xiaoqiBubble::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+      border:7px solid transparent;border-top-color:rgba(255,253,248,.96);border-bottom:none}
+    .pose-prop{opacity:0;transition:opacity .3s}
+    #xiaoqiChar[data-pose="reading"] .prop-book,
+    #xiaoqiChar[data-pose="homework"] .prop-paper,
+    #xiaoqiChar[data-pose="music"] .prop-headphones,
+    #xiaoqiChar[data-pose="music"] .prop-notes,
+    #xiaoqiChar[data-pose="exercise"] .prop-dumbbell,
+    #xiaoqiChar[data-pose="exercise"] .prop-ball,
+    #xiaoqiChar[data-pose="watering"] .prop-can,
+    #xiaoqiChar[data-pose="rest"] .prop-zzz,
+    #xiaoqiChar[data-pose="joke"] .prop-sparkle{opacity:1}
+    .eyes-closed{opacity:0}
+    #xiaoqiChar[data-pose="rest"] .eyes-open{opacity:0}
+    #xiaoqiChar[data-pose="rest"] .eyes-closed{opacity:1}
+    .legs-sit{opacity:0}
+    #xiaoqiChar[data-pose="reading"] .legs-stand,
+    #xiaoqiChar[data-pose="homework"] .legs-stand,
+    #xiaoqiChar[data-pose="chat"] .legs-stand,
+    #xiaoqiChar[data-pose="rest"] .legs-stand{opacity:0}
+    #xiaoqiChar[data-pose="reading"] .legs-sit,
+    #xiaoqiChar[data-pose="homework"] .legs-sit,
+    #xiaoqiChar[data-pose="chat"] .legs-sit,
+    #xiaoqiChar[data-pose="rest"] .legs-sit{opacity:1}
+    .arm-l,.arm-r{transition:transform .45s ease}
+    .arm-l{transform-origin:64px 132px}.arm-r{transform-origin:136px 132px}
+    #xiaoqiChar[data-pose="reading"] .arm-l{transform:rotate(-38deg)}
+    #xiaoqiChar[data-pose="reading"] .arm-r{transform:rotate(38deg)}
+    #xiaoqiChar[data-pose="homework"] .arm-r{transform:rotate(46deg)}
+    #xiaoqiChar[data-pose="homework"] .arm-l{transform:rotate(-24deg)}
+    #xiaoqiChar[data-pose="exercise"] .arm-l{transform:rotate(148deg)}
+    #xiaoqiChar[data-pose="exercise"] .arm-r{transform:rotate(-148deg)}
+    #xiaoqiChar[data-pose="music"] .arm-l{transform:rotate(-52deg)}
+    #xiaoqiChar[data-pose="music"] .arm-r{transform:rotate(52deg)}
+    #xiaoqiChar[data-pose="watering"] .arm-r{transform:rotate(58deg)}
+    #xiaoqiChar[data-pose="chat"] .arm-l{transform:rotate(-18deg)}
+    #xiaoqiChar[data-pose="chat"] .arm-r{transform:rotate(18deg)}
+    .char-body{transform-origin:100px 210px}
+    #xiaoqiChar.walking .char-body{animation:walkBob .42s ease-in-out infinite alternate}
+    #xiaoqiChar.walking .arm-l{animation:walkArmL .42s ease-in-out infinite alternate}
+    #xiaoqiChar.walking .arm-r{animation:walkArmR .42s ease-in-out infinite alternate}
+    @keyframes walkBob{from{transform:translateY(0) rotate(-1.6deg)}to{transform:translateY(-6px) rotate(1.6deg)}}
+    @keyframes walkArmL{from{transform:rotate(26deg)}to{transform:rotate(-26deg)}}
+    @keyframes walkArmR{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+    #xiaoqiChar[data-pose="exercise"]:not(.walking) .char-body{animation:jumpSoft .62s ease-in-out infinite alternate}
+    @keyframes jumpSoft{from{transform:translateY(0)}to{transform:translateY(-13px)}}
+    #xiaoqiChar[data-pose="music"]:not(.walking) .char-body{animation:swayMusic .8s ease-in-out infinite alternate}
+    @keyframes swayMusic{from{transform:rotate(-3.4deg)}to{transform:rotate(3.4deg)}}
+    #xiaoqiChar[data-pose="rest"]:not(.walking) .char-body{animation:breathe 2.8s ease-in-out infinite}
+    @keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+    #xiaoqiChar[data-pose="homework"]:not(.walking) .arm-r{animation:writeWiggle .5s ease-in-out infinite alternate}
+    @keyframes writeWiggle{from{transform:rotate(40deg)}to{transform:rotate(53deg)}}
+    body.live-active #xiaoqiChar .char-svg{filter:drop-shadow(0 0 18px rgba(255,190,100,.85)) drop-shadow(0 6px 8px rgba(30,16,4,.28))}
+
+    /* 推薦面板 */
+    #recommendPanel{position:absolute;z-index:28;left:50%;bottom:126px;transform:translateX(-50%);
+      width:min(430px,92vw);border-radius:26px;padding:17px 19px;color:var(--panel-ink);
+      background:var(--panel-bg);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(16px);
+      box-shadow:0 26px 60px rgba(0,0,0,.5)}
+    #recommendPanel.hidden{display:none}
+    #recommendPanel h2{margin:0 34px 6px 0;font-size:18px;font-weight:900}
+    #recommendPanel p{margin:0 0 13px;font-size:14px;line-height:1.65;font-weight:600;opacity:.88}
+    #recommendActions{display:flex;flex-wrap:wrap;gap:9px}
+    .rec-btn{border:none;border-radius:999px;padding:10px 17px;font-weight:900;font-size:14px;
+      background:linear-gradient(135deg,#ffb84d,#ff7a93);color:#fff;box-shadow:0 8px 20px rgba(255,140,90,.35)}
+    .rec-btn.secondary{background:rgba(120,140,200,.22);color:var(--panel-ink);box-shadow:none;
+      border:1px solid rgba(140,160,220,.45)}
+    #btnCloseRecommend{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:99px;border:none;
+      background:rgba(120,140,200,.2);color:var(--panel-ink);font-size:16px;font-weight:900}
+
+    /* 底部 dock：Live 為主 */
+    .dock{position:relative;z-index:30;display:flex;align-items:flex-end;justify-content:center;gap:14px;
+      padding:4px 12px calc(12px + env(safe-area-inset-bottom))}
+    .dock-side{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--glass);
+      border:1px solid rgba(255,255,255,.2);color:var(--ink);border-radius:20px;min-width:66px;
+      padding:10px 8px 8px;font-size:12px;font-weight:900;backdrop-filter:blur(12px);
+      box-shadow:0 12px 28px rgba(0,0,0,.4)}
+    .dock-side svg{width:21px;height:21px}
+    .dock-side:hover{background:rgba(30,42,90,.78)}
+    #btnToggleMicHome{position:relative;border:none;border-radius:999px;color:#fff;
+      padding:17px 34px 15px;font-size:19px;font-weight:900;letter-spacing:.03em;
+      display:inline-flex;align-items:center;gap:11px;
+      background:linear-gradient(135deg,#ff9d4d,#ff5f7e 58%,#c65df0);
+      box-shadow:0 18px 44px rgba(255,95,126,.5),inset 0 2px 0 rgba(255,255,255,.45)}
+    #btnToggleMicHome svg{width:27px;height:27px}
+    #btnToggleMicHome::before,#btnToggleMicHome::after{content:"";position:absolute;inset:-7px;border-radius:999px;
+      border:3px solid rgba(255,170,110,.0);pointer-events:none}
+    #btnToggleMicHome.mic-listening{background:linear-gradient(135deg,#f43f5e,#be123c)}
+    #btnToggleMicHome.mic-listening::before{border-color:rgba(255,140,150,.75);animation:ringPulse 1.5s ease-out infinite}
+    #btnToggleMicHome.mic-listening::after{border-color:rgba(255,190,120,.55);animation:ringPulse 1.5s ease-out .55s infinite}
+    @keyframes ringPulse{0%{transform:scale(.97);opacity:1}100%{transform:scale(1.13);opacity:0}}
+    .mic-listening{animation:micPulse 1.2s ease-in-out infinite}
+    @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,.45)}50%{box-shadow:0 0 0 10px rgba(244,63,94,0)}}
+
+    /* 浮層面板（房間背景仍在） */
+    .room-panel{position:absolute;z-index:26;top:64px;right:14px;bottom:118px;width:min(452px,94vw);
+      display:flex;flex-direction:column;gap:12px;border-radius:28px;padding:16px;color:var(--panel-ink);
+      background:var(--panel-bg);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(18px);
+      box-shadow:0 30px 70px rgba(0,0,0,.55);overflow-y:auto}
+    .room-panel.hidden{display:none}
+    .room-panel.centered{right:50%;transform:translateX(50%);width:min(640px,95vw)}
+    .room-panel .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .room-panel [data-back]{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(140,160,220,.4);
+      background:rgba(120,140,200,.16);color:var(--panel-ink);border-radius:999px;padding:8px 15px;
+      font-size:13.5px;font-weight:900}
+    .room-panel [data-back] svg{width:16px;height:16px}
+    #view-chat>div:last-child{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:22px;
+      border:1.5px solid rgba(255,170,90,.45);background:rgba(255,255,255,.55);overflow:hidden}
+    body[data-daynight="night"] #view-chat>div:last-child{background:rgba(255,255,255,.07)}
+    #chatMessages{flex:1;min-height:120px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+    #chatConnectionStatus{padding:8px 14px;font-size:12px;font-weight:800;color:#b45309;
+      background:rgba(255,190,90,.22);border-bottom:1px solid rgba(255,190,90,.4);line-height:1.6}
+    #chatConnectionStatus.hidden{display:none}
+    #view-quiet{align-items:center;justify-content:center;text-align:center;color:#fff}
+
+    /* 裝置引導 / toast */
+    #deviceGuideModal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+      background:rgba(5,8,26,.62);padding:16px;backdrop-filter:blur(3px)}
+    #deviceGuideModal.flex{display:flex}
+    #deviceGuideModal>div{width:min(420px,94vw);max-height:90dvh;overflow-y:auto;border-radius:28px;
+      background:#fffaf2;color:#26304d;padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.55)}
+    #toast{pointer-events:none;position:fixed;left:50%;bottom:112px;z-index:70;transform:translate(-50%,14px);
+      opacity:0;transition:all .2s ease;max-width:92vw}
+    #toast>div{background:rgba(10,16,42,.94);color:#fff;border:1px solid rgba(255,255,255,.3);
+      border-radius:999px;padding:10px 19px;font-size:13.5px;font-weight:800;text-align:center;
+      box-shadow:0 14px 34px rgba(0,0,0,.5);line-height:1.55}
+
+    @media (max-width:640px){
+      .greeting-card{display:none}
+      .room-stage{width:min(100vw,calc((100dvh - 168px)*1.25))}
+      #btnToggleMicHome{padding:15px 24px 13px;font-size:17px}
+      .dock{gap:9px}.dock-side{min-width:58px}
+      .room-panel{top:58px;right:8px;bottom:108px}
+      #recommendPanel{bottom:112px}
+      #btnLogout span{display:none}
+      #btnDockChat{display:none}
+      .dock-side{min-width:52px;padding:8px 5px 6px;font-size:11px}
+      #xiaoqiBubble{font-size:12.5px;max-width:150px}
     }
-    .theme-hero {
-      background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-mid) 52%, var(--hero-to) 100%);
-      border-color: var(--hero-border);
-      transition: background 0.3s ease, border-color 0.3s ease;
-    }
-    .theme-accent-bg {
-      background-color: var(--accent);
-      transition: background-color 0.25s ease;
-    }
-    .theme-accent-bg:hover {
-      background-color: var(--accent-dark);
-    }
-    .theme-soft-pill {
-      background-color: var(--accent-soft);
-      color: var(--accent-text);
-      border-color: var(--hero-border);
-    }
-    .theme-quiet-bg {
-      background: linear-gradient(180deg, var(--quiet-bg-1) 0%, var(--quiet-bg-2) 100%);
-    }
-    .theme-swatch-active {
-      box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--accent);
-      transform: scale(1.04);
-    }
-    .mic-listening {
-      animation: micPulse 1.2s ease-in-out infinite;
-    }
-    @keyframes micPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
-      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
-    }
-    .mirror-video {
-      transform: scaleX(-1);
-    }
-    .avatar-ring {
-      background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, var(--buddy-glow) 100%);
-      border: 4px solid #FFFFFF;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10), 0 0 0 2px var(--hero-border);
-    }
-    .kid-btn {
-      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background-color 0.2s ease;
-    }
-    .kid-btn:active {
-      transform: scale(0.96);
-    }
-    .float-slow {
-      animation: floatSlow 3.6s ease-in-out infinite;
-    }
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-6px); }
-    }
-    .pulse-ring {
-      animation: pulseRing 2.2s ease-in-out infinite;
-    }
-    @keyframes pulseRing {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.05); opacity: 0.88; }
-    }
-    .eq-bar {
-      animation: eqBounce 0.7s ease-in-out infinite alternate;
-    }
-    @keyframes eqBounce {
-      from { height: 22%; }
-      to { height: 95%; }
-    }
-    .eq-paused {
-      animation: none !important;
-      height: 22% !important;
-    }
-    .fade-in {
-      animation: fadeIn 0.22s ease-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .chat-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .chat-scroll::-webkit-scrollbar-thumb {
-      background-color: #CBD5E1;
-      border-radius: 9999px;
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
     }
   </style>
 </head>
-<body class="min-h-screen antialiased" data-theme="sun">
-  <section id="loginView" class="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-10">
-    <div class="rounded-[2rem] border-2 border-amber-200 bg-white/95 p-6 text-center shadow-sm sm:p-8">
-      <p class="text-5xl" aria-hidden="true">🌈</p>
-      <h1 class="mt-3 text-3xl font-black tracking-tight text-slate-900">嗨，我是小奇！</h1>
-      <p class="mt-3 text-base font-bold leading-relaxed text-slate-700">請用老師幫你設定的「學生帳號（學校信箱）」登入。</p>
-      <p class="mt-2 text-sm font-medium leading-relaxed text-slate-500">老師要先把你的學校信箱設定到你的座號，才能進來玩。還沒設定的帳號，就算能登入 Google，也還不能使用小奇喔，請請老師幫忙確認。</p>
-      <div id="loginStatus" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-relaxed text-amber-900" role="status" aria-live="polite"></div>
-      <div id="googleLoginButton" class="mt-6 flex min-h-[44px] justify-center"></div>
-      <p class="mt-5 text-xs leading-relaxed text-slate-500">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
+<body data-theme="sun" data-daynight="day">
+  <div class="stars-bg" aria-hidden="true"></div>
+  <section id="loginView">
+    <div class="login-card">
+      <svg width="86" height="70" viewBox="0 0 100 82" aria-hidden="true" style="margin:0 auto;display:block">
+        <polygon points="50,6 94,32 50,58 6,32" fill="#c98d5a"/>
+        <polygon points="6,32 50,58 50,78 6,52" fill="#8a5a36"/>
+        <polygon points="94,32 50,58 50,78 94,52" fill="#a96f42"/>
+        <polygon points="50,14 80,32 50,50 20,32" fill="#f3e3cf"/>
+        <circle cx="50" cy="30" r="10" fill="#ffd9b8"/>
+        <path d="M38 30a12 12 0 0 1 24 0l-3-8a14 10 0 0 0-18 0z" fill="#6b4226"/>
+        <circle cx="46" cy="31" r="1.8" fill="#333"/><circle cx="54" cy="31" r="1.8" fill="#333"/>
+        <path d="M46 36q4 3 8 0" stroke="#b5654d" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+      <h1>嗨，我是小奇！</h1>
+      <p>請用老師幫你設定的「學生帳號（學校信箱）」登入，進來我的房間玩。</p>
+      <p style="font-size:13.5px">老師要先把你的學校信箱設定到你的座號，才能進來玩。還沒設定的帳號，就算能登入 Google，也還不能使用小奇喔，請請老師幫忙確認。</p>
+      <div id="loginStatus" class="hidden" role="status" aria-live="polite"></div>
+      <div id="googleLoginButton"></div>
+      <p style="font-size:12px;margin-top:18px">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
     </div>
   </section>
-  <div id="appView" class="mx-auto hidden min-h-screen max-w-2xl flex-col px-4 pb-6 pt-3 sm:px-6">
-    <!-- Top Bar -->
-    <header class="flex items-center justify-between gap-2 pb-2.5">
-      <button type="button" id="btnGoHome" class="kid-btn inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 shadow-sm border border-stone-200/80">
-        <img src="data:image/webp;base64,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" alt="小夥伴頭像" class="h-7 w-7 rounded-full object-cover object-top bg-amber-50 border border-white shadow-sm" />
-        <span class="text-sm font-extrabold text-slate-800" id="topTitleName">小奇小夥伴</span>
-      </button>
 
-      <div class="flex items-center gap-2">
-        <div class="inline-flex items-center gap-1 rounded-full bg-white/90 border border-amber-200 px-2.5 py-1 text-xs font-bold text-amber-700 shadow-sm" title="收集到的星星">
-          <i data-lucide="star" class="h-3.5 w-3.5 fill-amber-400 text-amber-500"></i>
-          <span id="starCount">0</span>
-        </div>
-        <button type="button" id="btnToggleVoice" class="kid-btn inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 border border-stone-200 text-slate-700 shadow-sm hover:bg-white" aria-label="切換自動唸給我聽" title="自動唸給我聽">
-          <i data-lucide="volume-2" class="h-4 w-4"></i>
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <button type="button" id="btnGoHome" class="glass-pill top-btn kid-btn" aria-label="回到小奇的房間">
+        <i data-lucide="house"></i><span id="topTitleName">小奇小夥伴</span>
+      </button>
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end">
+        <span class="glass-pill star-pill" title="收集到的星星">
+          <i data-lucide="star"></i><span id="starCount">0</span>
+        </span>
+        <button type="button" id="btnDayNight" class="glass-pill top-btn kid-btn" aria-label="切換日夜場景：自動、日間、夜間">
+          <i data-lucide="sun-moon"></i><span id="dayNightLabel">自動</span>
         </button>
-        <button type="button" id="btnLogout" class="kid-btn inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-2 text-xs font-black text-slate-700 shadow-sm border border-stone-200/80" title="清除小奇工作階段並換帳號；不會登出 Google 本身">
-          <i data-lucide="log-out" class="h-4 w-4"></i>
-          <span>登出／換帳號</span>
+        <button type="button" id="btnPauseRoom" class="glass-pill top-btn kid-btn" aria-label="暫停小奇的生活循環" aria-pressed="false">
+          <i data-lucide="pause"></i><span id="pauseRoomLabel">暫停</span>
+        </button>
+        <button type="button" id="btnToggleVoice" class="glass-pill top-btn kid-btn" aria-label="切換自動唸給我聽" title="自動唸給我聽">
+          <i data-lucide="volume-2"></i>
+        </button>
+        <button type="button" id="btnLogout" class="glass-pill top-btn kid-btn" title="清除小奇工作階段並換帳號；不會登出 Google 本身">
+          <i data-lucide="log-out"></i><span>登出／換帳號</span>
         </button>
       </div>
     </header>
 
-    <!-- Main Dynamic Views -->
-    <main class="flex-1 flex flex-col">
-      <!-- HOME VIEW -->
-      <section id="view-home" class="fade-in flex-1 flex flex-col justify-between gap-4 py-1">
-        <div id="connectionBanner" class="hidden rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-relaxed text-amber-900" role="status" aria-live="polite"></div>
-        <!-- Theme Switcher Strip -->
-        <div class="flex items-center justify-between gap-2 rounded-2xl bg-white/80 backdrop-blur px-3.5 py-2 border border-white shadow-sm">
-          <span class="text-xs font-bold text-slate-600 shrink-0 flex items-center gap-1">
-            <i data-lucide="palette" class="h-3.5 w-3.5 text-slate-500"></i>
-            <span>換個顏色</span>
+    <main class="room-wrap" id="roomWrap">
+      <section id="view-home" class="room-stage" aria-label="小奇的房間">
+        <svg class="room-svg" viewBox="0 0 1000 800" role="img" aria-label="等角微縮房間：書桌、沙發、書架、音響、運動墊與休息床">
+          <defs>
+            <linearGradient id="woodTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#e0aa72"/><stop offset="1" stop-color="#b57a48"/>
+            </linearGradient>
+            <linearGradient id="woodSide" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9c683c"/><stop offset="1" stop-color="#74471f"/>
+            </linearGradient>
+            <linearGradient id="sofaTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#7fc8bc"/><stop offset="1" stop-color="#4d9c8e"/>
+            </linearGradient>
+            <linearGradient id="sofaSide" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#4d9c8e"/><stop offset="1" stop-color="#2f6f63"/>
+            </linearGradient>
+            <linearGradient id="blanket" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffb3c2"/><stop offset="1" stop-color="#f2789f"/>
+            </linearGradient>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop class="sky-1" offset="0"/><stop class="sky-2" offset="1"/>
+            </linearGradient>
+            <radialGradient id="glowGrad" cx=".5" cy=".5" r=".5">
+              <stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/>
+              <stop offset="1" stop-color="#ffd98a" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="softBlur" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="7"/>
+            </filter>
+            <clipPath id="floorClip"><polygon points="500,330 930,545 500,760 70,545"/></clipPath>
+          </defs>
+
+          <!-- 牆面 -->
+          <polygon class="wall-l" points="500,70 70,285 70,545 500,330"/>
+          <polygon class="wall-r" points="500,70 930,285 930,545 500,330"/>
+          <polygon points="500,70 70,285 70,545 500,330" fill="url(#glowGrad)" opacity=".18"/>
+          <!-- 牆面護牆板與線條 -->
+          <g stroke="rgba(120,84,50,.28)" stroke-width="3">
+            <line x1="70" y1="470" x2="500" y2="255"/><line x1="500" y1="255" x2="930" y2="470"/>
+            <line x1="180" y1="230" x2="180" y2="490"/><line x1="320" y1="160" x2="320" y2="420"/>
+            <line x1="680" y1="160" x2="680" y2="420"/><line x1="820" y1="230" x2="820" y2="490"/>
+          </g>
+          <!-- 彩旗 -->
+          <path d="M120 250 Q500 150 880 250" fill="none" stroke="rgba(90,60,40,.5)" stroke-width="3"/>
+          <g>
+            <polygon points="215,222 245,213 232,242" fill="#ff8fa3"/>
+            <polygon points="330,196 362,190 348,220" fill="#ffd166"/>
+            <polygon points="455,184 487,184 471,213" fill="#7fc8bc"/>
+            <polygon points="580,188 612,194 596,222" fill="#8ecae6"/>
+            <polygon points="700,205 730,215 714,242" fill="#ffb3c2"/>
+          </g>
+          <!-- 左牆畫框與時鐘 -->
+          <g>
+            <polygon points="372,168 448,206 448,286 372,248" fill="#8a5a36"/>
+            <polygon points="382,182 438,210 438,272 382,244" fill="#bfe6f5"/>
+            <circle cx="410" cy="218" r="13" fill="#ffd166"/>
+            <polygon points="386,244 410,222 434,244 434,258 386,258" fill="#7fb069" transform="skewY(0)"/>
+            <ellipse cx="282" cy="252" rx="29" ry="35" fill="#fff8ec" stroke="#8a5a36" stroke-width="6"/>
+            <line x1="282" y1="252" x2="282" y2="232" stroke="#5b4636" stroke-width="5" stroke-linecap="round"/>
+            <line x1="282" y1="252" x2="295" y2="260" stroke="#5b4636" stroke-width="5" stroke-linecap="round"/>
+          </g>
+
+          <!-- 窗戶（右牆） -->
+          <g>
+            <polygon points="622,150 820,264 820,436 622,322" fill="#7c4f2a"/>
+            <polygon points="640,172 802,265 802,414 640,321" fill="url(#skyGrad)"/>
+            <g class="sky-day">
+              <circle cx="700" cy="228" r="27" fill="#ffd93d"/>
+              <circle cx="700" cy="228" r="40" fill="url(#glowGrad)"/>
+              <ellipse cx="758" cy="300" rx="34" ry="15" fill="#ffffff" opacity=".92"/>
+              <ellipse cx="682" cy="292" rx="26" ry="12" fill="#ffffff" opacity=".85"/>
+            </g>
+            <g class="sky-night">
+              <circle cx="756" cy="238" r="22" fill="#f6f1d3"/>
+              <circle cx="746" cy="230" r="19" fill="#22336e"/>
+              <g fill="#ffffff">
+                <circle cx="672" cy="220" r="3"/><circle cx="706" cy="262" r="2.4"/>
+                <circle cx="782" cy="312" r="2.8"/><circle cx="668" cy="292" r="2.2"/>
+                <circle cx="728" cy="330" r="2.4"/>
+              </g>
+            </g>
+            <line x1="721" y1="218" x2="721" y2="368" stroke="#7c4f2a" stroke-width="9"/>
+            <line x1="640" y1="246" x2="802" y2="340" stroke="#7c4f2a" stroke-width="9"/>
+            <polygon points="612,140 648,160 648,338 612,318" fill="#f2789f" opacity=".92"/>
+            <polygon points="796,246 832,266 832,444 796,424" fill="#f2789f" opacity=".92"/>
+            
+          </g>
+
+          <!-- 地板 -->
+          <polygon points="500,330 930,545 500,760 70,545" fill="#bd8452"/>
+          <g clip-path="url(#floorClip)">
+            <polygon points="500,330 930,545 500,760 70,545" fill="url(#woodTop)" opacity=".55"/>
+            <g stroke="rgba(110,66,32,.4)" stroke-width="3">
+              <line x1="180" y1="275" x2="610" y2="760"/><line x1="320" y1="205" x2="750" y2="690"/>
+              <line x1="460" y1="135" x2="890" y2="620"/><line x1="820" y1="275" x2="390" y2="760"/>
+              <line x1="680" y1="205" x2="250" y2="690"/><line x1="540" y1="135" x2="110" y2="620"/>
+            </g>
+            <g stroke="rgba(255,220,170,.18)" stroke-width="7">
+              <line x1="250" y1="240" x2="680" y2="725"/><line x1="750" y1="240" x2="320" y2="725"/>
+            </g>
+          </g>
+          <polygon class="beam" points="640,330 802,424 700,620 430,500"/>
+          <!-- 房間底座 -->
+          <polygon points="70,545 500,760 500,792 70,577" fill="#5d3a1e"/>
+          <polygon points="500,760 930,545 930,577 500,792" fill="#74471f"/>
+          <polygon points="70,545 500,760 500,772 70,557" fill="#8a5a36"/>
+          <polygon points="500,760 930,545 930,557 500,772" fill="#9c683c"/>
+
+          <!-- 地毯 -->
+          <polygon points="505,486 692,594 505,702 318,594" fill="#f6e3c5"/>
+          <polygon points="505,512 652,594 505,676 358,594" fill="#f3c6a5"/>
+          <polygon points="505,540 612,594 505,648 398,594" fill="#eeb4a0"/>
+
+          <!-- 家具投影 -->
+          <g fill="rgba(46,26,10,.34)" filter="url(#softBlur)">
+            <ellipse cx="265" cy="612" rx="150" ry="34"/>
+            <ellipse cx="505" cy="632" rx="150" ry="36"/>
+            <ellipse cx="762" cy="612" rx="165" ry="38"/>
+            <ellipse cx="838" cy="692" rx="105" ry="26"/>
+            <ellipse cx="318" cy="716" rx="140" ry="30"/>
+          </g>
+
+          <!-- 書架（左牆） -->
+          <g>
+            <polygon points="142,306 298,396 298,556 142,466" fill="#7c4f2a"/>
+            <polygon points="156,322 284,396 284,540 156,466" fill="#5d3a1e"/>
+            <g stroke="#a96f42" stroke-width="8">
+              <line x1="156" y1="370" x2="284" y2="444"/>
+              <line x1="156" y1="418" x2="284" y2="492"/>
+            </g>
+            <g>
+              <polygon points="172,344 188,353 188,382 172,373" fill="#e63946"/>
+              <polygon points="192,355 208,364 208,394 192,385" fill="#ffd166"/>
+              <polygon points="212,367 228,376 228,404 212,395" fill="#2a9d8f"/>
+              <polygon points="236,380 252,389 252,416 236,407" fill="#8ecae6"/>
+              <polygon points="172,392 188,401 188,430 172,421" fill="#f2789f"/>
+              <polygon points="196,406 212,415 212,442 196,433" fill="#7fb069"/>
+              <polygon points="220,420 236,429 236,454 220,445" fill="#ffb84d"/>
+              <polygon points="176,442 192,451 192,478 176,469" fill="#6a8eae"/>
+              <polygon points="200,455 216,464 216,490 200,481" fill="#e76f51"/>
+              <polygon points="228,470 262,490 262,506 228,486" fill="#ffd166"/>
+            </g>
+            <circle cx="262" cy="382" r="13" fill="#7fb069"/>
+            <polygon points="250,392 274,406 268,420 256,406" fill="#c96f4a"/>
+          </g>
+
+          <!-- 書桌區 -->
+          <g>
+            <polygon points="185,520 320,442 435,508 300,588" fill="url(#woodTop)"/>
+            <polygon points="185,520 300,588 300,640 185,572" fill="url(#woodSide)"/>
+            <polygon points="300,588 435,508 435,560 300,640" fill="#8a5a36"/>
+            <polygon points="215,540 285,580 285,612 215,572" fill="#74471f"/>
+            <circle cx="268" cy="588" r="5" fill="#ffd98a"/>
+            <polygon points="262,486 330,448 378,476 310,516" fill="#fffaf0"/>
+            <g stroke="#b9c4e8" stroke-width="3">
+              <line x1="282" y1="488" x2="338" y2="456"/><line x1="296" y1="498" x2="352" y2="466"/>
+            </g>
+            <polygon points="330,448 378,476 366,486 318,458" fill="#8ecae6"/>
+            <ellipse cx="402" cy="512" rx="17" ry="10" fill="#f2789f"/>
+            <rect x="392" y="488" width="20" height="24" rx="5" fill="#ff8fa3"/>
+            <line x1="228" y1="512" x2="252" y2="452" stroke="#5b4636" stroke-width="7" stroke-linecap="round"/>
+            <polygon points="232,430 276,446 260,476 222,460" fill="#ffd166"/>
+            <circle class="lamp-on" cx="248" cy="470" r="58" fill="url(#glowGrad)"/>
+            <polygon points="312,588 374,552 416,576 354,614" fill="#6a8eae"/>
+            <polygon points="354,614 416,576 416,622 354,660" fill="#4d6f8c"/>
+            <polygon points="312,588 354,614 354,660 312,634" fill="#587d9c"/>
+          </g>
+
+          <!-- 落地燈 -->
+          <g>
+            <line x1="398" y1="560" x2="398" y2="452" stroke="#5b4636" stroke-width="7" stroke-linecap="round"/>
+            <polygon points="368,404 428,404 414,456 382,456" fill="#ffb84d"/>
+            <circle class="lamp-on" cx="398" cy="448" r="86" fill="url(#glowGrad)"/>
+            <ellipse cx="398" cy="564" rx="30" ry="10" fill="#5b4636"/>
+          </g>
+
+          <!-- 沙發休閒區 -->
+          <g>
+            <polygon points="408,512 512,452 622,516 518,578" fill="url(#sofaTop)"/>
+            <polygon points="408,512 518,578 518,632 408,566" fill="url(#sofaSide)"/>
+            <polygon points="518,578 622,516 622,570 518,632" fill="#3d8577"/>
+            <polygon points="408,512 512,452 512,424 408,484" fill="#5da99b"/>
+            <polygon points="512,452 622,516 622,484 512,424" fill="#4d9c8e"/>
+            <polygon points="428,492 500,450 500,432 428,474" fill="#8fd0c4"/>
+            <polygon points="524,452 600,496 600,478 524,434" fill="#7fc8bc"/>
+            <polygon points="452,528 512,494 556,520 496,556" fill="#a8ddd3"/>
+            <polygon points="540,500 588,528 560,552 518,526" fill="#ffd166"/>
+            <polygon points="408,512 452,538 452,596 408,566" fill="#2f6f63"/>
+            <polygon points="578,492 622,516 622,570 578,546" fill="#2f6f63"/>
+          </g>
+
+          <!-- 床／休息角 -->
+          <g>
+            <polygon points="806,400 902,456 902,372 806,316" fill="#8a5a36"/><polygon points="818,398 890,440 890,382 818,340" fill="#a96f42"/>
+            <polygon points="632,500 806,400 902,456 728,558" fill="#fff3e2"/>
+            <polygon points="632,500 728,558 728,606 632,548" fill="#e8d7c3"/>
+            <polygon points="728,558 902,456 902,504 728,606" fill="#d9c3a8"/>
+            <polygon points="656,498 772,432 852,478 728,558" fill="url(#blanket)"/>
+            <polygon points="656,498 728,558 728,606 656,546" fill="#e55f8a"/>
+            <polygon points="764,450 832,410 880,438 812,480" fill="#ffffff"/>
+            <polygon points="776,450 828,420 864,440 812,472" fill="#ffeef4"/>
+            <circle cx="856" cy="430" r="24" fill="#ffd166"/>
+            <circle cx="848" cy="426" r="3.4" fill="#5b4636"/><circle cx="864" cy="426" r="3.4" fill="#5b4636"/>
+            <path d="M848 438q8 6 16 0" stroke="#5b4636" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </g>
+
+          <!-- 窗邊植物 -->
+          <g>
+            <polygon points="612,486 656,510 646,552 622,528" fill="#c96f4a"/>
+            <polygon points="612,486 656,510 634,522 590,498" fill="#e08a5f"/>
+            <g fill="#4d9c6a">
+              <ellipse cx="612" cy="452" rx="15" ry="34" transform="rotate(-24 612 452)"/>
+              <ellipse cx="640" cy="446" rx="15" ry="38" transform="rotate(10 640 446)"/>
+              <ellipse cx="626" cy="432" rx="14" ry="36"/>
+              <ellipse cx="660" cy="466" rx="13" ry="28" transform="rotate(34 660 466)"/>
+            </g>
+          </g>
+
+          <!-- 運動墊區 -->
+          <g>
+            <polygon points="205,668 330,596 438,658 312,732" fill="#2a9d8f"/>
+            <polygon points="226,666 330,606 418,656 312,718" fill="#35b5a5"/>
+            <g stroke="rgba(255,255,255,.4)" stroke-width="4">
+              <line x1="268" y1="636" x2="374" y2="688"/><line x1="312" y1="606" x2="312" y2="718"/>
+            </g>
+            <circle cx="412" cy="676" r="26" fill="#ff8fa3"/>
+            <path d="M390 660q22 15 44 0M390 692q22-15 44 0" stroke="#e55f8a" stroke-width="5" fill="none"/>
+            <g fill="#5b6b8c">
+              <rect x="206" y="676" width="44" height="11" rx="5" transform="rotate(24 228 682)"/>
+              <rect x="200" y="664" width="13" height="32" rx="6" transform="rotate(24 206 680)"/>
+              <rect x="238" y="682" width="13" height="32" rx="6" transform="rotate(24 244 698)"/>
+            </g>
+          </g>
+
+          <!-- 音響／唱片角 -->
+          <g>
+            <polygon points="742,592 852,528 928,572 818,638" fill="url(#woodTop)"/>
+            <polygon points="742,592 818,638 818,700 742,654" fill="url(#woodSide)"/>
+            <polygon points="818,638 928,572 928,634 818,700" fill="#8a5a36"/>
+            <ellipse cx="832" cy="576" rx="52" ry="30" fill="#2b2f3a"/>
+            <ellipse cx="832" cy="576" rx="36" ry="20" fill="#3d4356"/>
+            <ellipse cx="832" cy="576" rx="13" ry="8" fill="#ff8fa3"/>
+            <line x1="884" y1="548" x2="850" y2="572" stroke="#c9d2e8" stroke-width="6" stroke-linecap="round"/>
+            <polygon points="748,560 792,534 792,596 748,622" fill="#37415c"/>
+            <ellipse cx="770" cy="562" rx="15" ry="20" fill="#5b6b8c"/>
+            <ellipse cx="770" cy="596" rx="11" ry="15" fill="#8ecae6"/>
+            <g fill="#ffd166" font-family="sans-serif" font-weight="bold">
+              <text x="884" y="512" font-size="34">♪</text>
+              <text x="918" y="548" font-size="26">♫</text>
+            </g>
+          </g>
+        </svg>
+        <div class="room-tint" aria-hidden="true"></div>
+        <div class="fg-blur left" aria-hidden="true"></div>
+        <div class="fg-blur right" aria-hidden="true"></div>
+
+        <div class="mirror-frame" style="left:33.2%;top:24.5%;width:9.5%;height:20%" aria-hidden="true">
+          <video id="kidCameraVideo" autoplay playsinline muted class="mirror-video hidden"></video>
+          <span id="camLiveBadge" class="hidden">鏡頭中</span>
+        </div>
+
+        <button type="button" class="hotspot" data-hotspot="story" style="left:12.5%;top:36%;width:19%;height:32%" aria-label="書架閱讀角：聽故事">
+          <span class="hs-label">📖 書架・聽故事</span>
+        </button>
+        <button type="button" class="hotspot" data-hotspot="mirror" style="left:32%;top:23%;width:12%;height:23%" aria-label="小鏡子：開關本機鏡頭預覽">
+          <span class="hs-label">🪞 小鏡子</span>
+        </button>
+        <button type="button" class="hotspot" data-hotspot="joke" style="left:61%;top:17%;width:22%;height:37%" aria-label="窗邊：講笑話">
+          <span class="hs-label">🪟 窗邊・笑話</span>
+        </button>
+        <button type="button" class="hotspot" data-hotspot="homework" style="left:15%;top:55%;width:27%;height:25%" aria-label="書桌區：寫功課，拍照問功課">
+          <span class="hs-label">✏️ 書桌・寫功課</span>
+        </button>
+        <button type="button" class="hotspot" data-hotspot="chat" style="left:39%;top:56%;width:25%;height:26%" aria-label="沙發休閒區：跟小奇聊天">
+          <span class="hs-label">🛋️ 沙發・聊天</span>
+        </button>
+        <button type="button" class="hotspot" data-hotspot="quiet" style="left:64%;top:50%;width:27%;height:27%" aria-label="床與休息角：安靜休息">
+          <span class="hs-label">🛏️ 休息角・安靜一下</span>
+        </button>
+        <button type="button" class="hotspot" data-hotspot="exercise" style="left:16%;top:74%;width:31%;height:20%" aria-label="運動墊區：運動小任務">
+          <span class="hs-label">🤸 運動墊・動一動</span>
+        </button>
+        <button type="button" class="hotspot" data-hotspot="music" style="left:73%;top:70%;width:21%;height:22%" aria-label="音響唱片角：放音樂">
+          <span class="hs-label">🎵 音響・放音樂</span>
+        </button>
+
+        <button type="button" id="xiaoqiChar" data-pose="chat" aria-label="小奇：點我看看推薦">
+          <span id="xiaoqiBubble" role="status">嗨，我在房間裡喔！</span>
+          <span class="char-flip" id="charFlip">
+            <svg class="char-svg" viewBox="0 0 200 244" aria-hidden="true">
+              <defs>
+                <radialGradient id="skinGrad" cx=".42" cy=".34" r=".85">
+                  <stop offset="0" stop-color="#ffe9d2"/><stop offset="1" stop-color="#ffd0a8"/>
+                </radialGradient>
+                <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#8a5a36"/><stop offset="1" stop-color="#5d3a1e"/>
+                </linearGradient>
+                <linearGradient id="overallGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#35b5a5"/><stop offset="1" stop-color="#1f7a6e"/>
+                </linearGradient>
+              </defs>
+              <g class="char-body">
+                <!-- 腿：站姿 -->
+                <g class="legs-stand">
+                  <rect x="76" y="184" width="19" height="38" rx="9" fill="#1f7a6e"/>
+                  <rect x="105" y="184" width="19" height="38" rx="9" fill="#1f7a6e"/>
+                  <ellipse cx="82" cy="228" rx="17" ry="9" fill="#ff7a93"/>
+                  <ellipse cx="118" cy="228" rx="17" ry="9" fill="#ff7a93"/>
+                  <ellipse cx="82" cy="224" rx="17" ry="6" fill="#ffb3c2"/>
+                  <ellipse cx="118" cy="224" rx="17" ry="6" fill="#ffb3c2"/>
+                </g>
+                <!-- 腿：坐姿 -->
+                <g class="legs-sit">
+                  <polygon points="70,186 96,186 88,222 58,222" fill="#1f7a6e"/>
+                  <polygon points="104,186 130,186 142,222 112,222" fill="#1f7a6e"/>
+                  <ellipse cx="56" cy="228" rx="17" ry="9" fill="#ff7a93"/>
+                  <ellipse cx="144" cy="228" rx="17" ry="9" fill="#ff7a93"/>
+                </g>
+                <!-- 身體：條紋上衣＋吊帶褲 -->
+                <path d="M62 122 Q100 108 138 122 L144 176 Q100 192 56 176 Z" fill="#fff3e2"/>
+                <path d="M60 138 Q100 126 140 138 L142 152 Q100 140 58 152 Z" fill="#ffb84d"/>
+                <path d="M72 146 L88 146 L88 196 L68 196 Q66 168 72 146Z" fill="url(#overallGrad)"/>
+                <path d="M112 146 L128 146 Q134 168 132 196 L112 196Z" fill="url(#overallGrad)"/>
+                <path d="M68 172 L132 172 L130 198 Q100 206 70 198Z" fill="url(#overallGrad)"/>
+                <rect x="88" y="178" width="24" height="17" rx="5" fill="#17705f"/>
+                <circle cx="84" cy="152" r="4.5" fill="#ffd166"/><circle cx="116" cy="152" r="4.5" fill="#ffd166"/>
+                <!-- 手臂 -->
+                <g class="arm-l">
+                  <path d="M64 128 Q44 146 42 172" stroke="#ffd0a8" stroke-width="17" fill="none" stroke-linecap="round"/>
+                  <circle cx="62" cy="128" r="14" fill="#ffb84d"/>
+                  <circle cx="42" cy="176" r="10" fill="#ffd9b8"/>
+                  <g class="pose-prop prop-dumbbell">
+                    <rect x="18" y="170" width="48" height="10" rx="5" fill="#5b6b8c"/>
+                    <rect x="14" y="158" width="14" height="34" rx="6" fill="#37415c"/>
+                    <rect x="56" y="158" width="14" height="34" rx="6" fill="#37415c"/>
+                  </g>
+                </g>
+                <g class="arm-r">
+                  <path d="M136 128 Q156 146 158 172" stroke="#ffd0a8" stroke-width="17" fill="none" stroke-linecap="round"/>
+                  <circle cx="138" cy="128" r="14" fill="#ffb84d"/>
+                  <circle cx="158" cy="176" r="10" fill="#ffd9b8"/>
+                  <g class="pose-prop prop-dumbbell">
+                    <rect x="134" y="170" width="48" height="10" rx="5" fill="#5b6b8c"/>
+                    <rect x="130" y="158" width="14" height="34" rx="6" fill="#37415c"/>
+                    <rect x="172" y="158" width="14" height="34" rx="6" fill="#37415c"/>
+                  </g>
+                  <g class="pose-prop prop-can">
+                    <path d="M146 168 L182 168 L176 200 L152 200Z" fill="#8ecae6"/>
+                    <path d="M182 174 L200 160 L206 168 L188 184Z" fill="#6a8eae"/>
+                    <path d="M150 168 Q164 150 178 168" stroke="#6a8eae" stroke-width="6" fill="none"/>
+                    <g fill="#bfe6f5"><circle cx="202" cy="180" r="3.4"/><circle cx="196" cy="194" r="3"/><circle cx="206" cy="196" r="2.6"/></g>
+                  </g>
+                </g>
+                <!-- 頭 -->
+                <circle cx="100" cy="76" r="52" fill="url(#skinGrad)"/>
+                <ellipse cx="49" cy="82" rx="10" ry="13" fill="#ffd0a8"/>
+                <ellipse cx="151" cy="82" rx="10" ry="13" fill="#ffd0a8"/>
+                <path d="M46 78 Q40 18 100 14 Q160 18 154 78 Q150 44 128 38 Q132 56 120 50 Q104 30 82 42 Q58 50 52 84 Q46 88 46 78Z" fill="url(#hairGrad)"/>
+                <circle cx="142" cy="26" r="17" fill="url(#hairGrad)"/>
+                <path d="M142 12 l4.5 9 10 1.4 -7.2 7 1.7 9.9 -9 -4.7 -9 4.7 1.7 -9.9 -7.2 -7 10 -1.4Z" fill="#ffd166"/>
+                <path d="M52 62 q-6 34 4 52 l13-4 q-8-26-6-48Z" fill="url(#hairGrad)"/>
+                <path d="M148 62 q6 34-4 52 l-13-4 q8-26 6-48Z" fill="url(#hairGrad)"/>
+                <g class="eyes-open">
+                  <ellipse cx="80" cy="82" rx="7.5" ry="10" fill="#33241a"/>
+                  <ellipse cx="120" cy="82" rx="7.5" ry="10" fill="#33241a"/>
+                  <circle cx="82.6" cy="78" r="2.8" fill="#fff"/><circle cx="122.6" cy="78" r="2.8" fill="#fff"/>
+                  <path d="M70 68q10-6 20-1M110 67q10-5 20 1" stroke="#6b4226" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+                </g>
+                <g class="eyes-closed" stroke="#6b4226" stroke-width="4" fill="none" stroke-linecap="round">
+                  <path d="M70 84q10 8 20 0"/><path d="M110 84q10 8 20 0"/>
+                </g>
+                <ellipse cx="66" cy="100" rx="11" ry="7" fill="#ffb3a0" opacity=".8"/>
+                <ellipse cx="134" cy="100" rx="11" ry="7" fill="#ffb3a0" opacity=".8"/>
+                <path d="M90 102q10 9 20 0" stroke="#b5654d" stroke-width="4" fill="none" stroke-linecap="round"/>
+                <circle cx="100" cy="94" r="2.6" fill="#e8a87c"/>
+                <!-- 姿勢道具 -->
+                <g class="pose-prop prop-book">
+                  <path d="M100 150 L64 138 L64 176 L100 188Z" fill="#e63946"/>
+                  <path d="M100 150 L136 138 L136 176 L100 188Z" fill="#c92a3a"/>
+                  <path d="M100 156 L72 147 L72 172 L100 181Z" fill="#fffaf0"/>
+                  <path d="M100 156 L128 147 L128 172 L100 181Z" fill="#fff3e2"/>
+                </g>
+                <g class="pose-prop prop-paper">
+                  <rect x="66" y="152" width="68" height="42" rx="6" fill="#fffaf0" transform="rotate(-4 100 173)"/>
+                  <g stroke="#b9c4e8" stroke-width="3"><line x1="76" y1="166" x2="124" y2="160"/><line x1="77" y1="178" x2="118" y2="172"/></g>
+                  <rect x="128" y="140" width="9" height="42" rx="4" fill="#ffd166" transform="rotate(32 132 161)"/>
+                </g>
+                <g class="pose-prop prop-headphones">
+                  <path d="M52 74 Q56 22 100 20 Q144 22 148 74" stroke="#37415c" stroke-width="11" fill="none" stroke-linecap="round"/>
+                  <rect x="40" y="66" width="22" height="36" rx="11" fill="#ff7a93"/>
+                  <rect x="138" y="66" width="22" height="36" rx="11" fill="#ff7a93"/>
+                </g>
+                <g class="pose-prop prop-notes" fill="#ffd166" font-family="sans-serif" font-weight="bold">
+                  <text x="8" y="58" font-size="30">♪</text><text x="164" y="44" font-size="24">♫</text>
+                </g>
+                <g class="pose-prop prop-zzz" fill="#bcd2ff" font-family="sans-serif" font-weight="bold">
+                  <text x="152" y="52" font-size="26">Z</text><text x="170" y="34" font-size="19">z</text>
+                </g>
+                <g class="pose-prop prop-sparkle" fill="#ffd166">
+                  <path d="M24 96 l3.4 8.6 8.6 3.4 -8.6 3.4L24 120l-3.4-8.6L12 108l8.6-3.4Z"/>
+                  <path d="M176 104 l2.8 7 7 2.8 -7 2.8-2.8 7-2.8-7-7-2.8 7-2.8Z"/>
+                </g>
+                <g class="pose-prop prop-ball">
+                  <circle cx="166" cy="216" r="21" fill="#ff8fa3"/>
+                  <path d="M148 204q18 12 36 0" stroke="#e55f8a" stroke-width="4" fill="none"/>
+                </g>
+              </g>
+            </svg>
           </span>
-          <div class="flex items-center gap-2 flex-wrap justify-end" id="themeSwitcher" role="group" aria-label="切換介面風格">
-            <button type="button" data-theme-pick="sun" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-900">
-              <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>陽光
-            </button>
-            <button type="button" data-theme-pick="mint" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-900">
-              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>薄荷
-            </button>
-            <button type="button" data-theme-pick="sky" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-sky-100 border border-sky-200 px-2.5 py-1 text-[11px] font-bold text-sky-900">
-              <span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>晴空
-            </button>
-            <button type="button" data-theme-pick="berry" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-pink-100 border border-pink-200 px-2.5 py-1 text-[11px] font-bold text-pink-900">
-              <span class="h-2.5 w-2.5 rounded-full bg-pink-400"></span>草莓
-            </button>
-          </div>
-        </div>
-
-        <!-- Cute Companion Hero Card -->
-        <div class="theme-hero relative overflow-hidden rounded-[2rem] border-2 p-5 sm:p-6 shadow-sm">
-          <div class="flex flex-col items-center text-center sm:flex-row sm:text-left gap-4">
-            <div class="float-slow shrink-0" id="homeBuddyGraphic">
-              <div class="avatar-ring relative h-28 w-28 sm:h-32 sm:w-32 rounded-full overflow-hidden flex items-end justify-center">
-                <img src="data:image/webp;base64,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" alt="Q版虛擬小朋友" class="h-full w-full object-cover object-top scale-105" />
-              <video id="kidCameraVideo" autoplay playsinline muted class="mirror-video hidden h-full w-full object-cover"></video>
-                <span id="camLiveBadge" class="hidden absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500/95 px-2 py-0.5 text-[10px] font-black text-white shadow">鏡頭中</span>
-              </div>
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="theme-soft-pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border mb-2">
-                <span>🌈 班級好朋友</span>
-              </p>
-              <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900" id="homeGreeting">嗨，小朋友！我是小奇</h1>
-              <p class="mt-1.5 text-sm sm:text-base font-medium text-slate-600">下課時間想做什麼？點下面的大按鈕就能開始玩！</p>
-              <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <button type="button" id="btnHomeSpeakGreeting" class="theme-accent-bg kid-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm">
-                  <i data-lucide="volume-2" class="h-4 w-4"></i>
-                  <span>打招呼給我聽</span>
-                </button>
-                <button type="button" id="btnToggleMicHome" class="kid-btn inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-rose-700 hover:bg-rose-100 shadow-sm">
-                  <i data-lucide="mic" class="h-4 w-4" id="micHomeIcon"></i>
-                  <span id="micHomeText">用說的聊天</span>
-                </button>
-                <button type="button" id="btnToggleCamHome" class="kid-btn inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-sky-700 hover:bg-sky-100 shadow-sm">
-                  <i data-lucide="video" class="h-4 w-4" id="camHomeIcon"></i>
-                  <span id="camHomeText">開視訊鏡頭</span>
-                </button>
-              </div>
-              <p id="deviceStatusLine" class="mt-2 text-[11px] font-semibold text-slate-500 flex items-center justify-center sm:justify-start gap-1.5">
-                <span class="inline-block h-2 w-2 rounded-full bg-stone-300" id="deviceStatusDot"></span>
-                <span id="deviceStatusText">已偵測設備：載入中…</span>
-                <button type="button" id="btnOpenDeviceGuide" class="underline text-slate-600 hover:text-slate-900 ml-1">怎麼打開？</button>
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4 Giant Feature Cards -->
-        <div class="grid grid-cols-2 gap-3.5 sm:gap-4">
-          <button type="button" data-nav="chat" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-orange-200 bg-gradient-to-b from-orange-50 to-amber-100/80 p-5 sm:p-6 text-center shadow-sm hover:border-orange-300 min-h-[152px]">
-            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-400 text-white shadow-md mb-3">
-              <i data-lucide="message-circle-heart" class="h-7 w-7"></i>
-            </span>
-            <span class="text-xl sm:text-2xl font-black text-slate-900">聊天</span>
-            <span class="mt-1 text-xs font-semibold text-orange-800">說趣事、玩猜謎</span>
-          </button>
-
-          <button type="button" data-nav="story" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-emerald-200 bg-gradient-to-b from-emerald-50 to-teal-100/70 p-5 sm:p-6 text-center shadow-sm hover:border-emerald-300 min-h-[152px]">
-            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-white shadow-md mb-3">
-              <i data-lucide="book-open" class="h-7 w-7"></i>
-            </span>
-            <span class="text-xl sm:text-2xl font-black text-slate-900">聽故事</span>
-            <span class="mt-1 text-xs font-semibold text-emerald-800">4 個溫暖小故事</span>
-          </button>
-
-          <button type="button" data-nav="music" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-sky-200 bg-gradient-to-b from-sky-50 to-blue-100/70 p-5 sm:p-6 text-center shadow-sm hover:border-sky-300 min-h-[152px]">
-            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-400 text-white shadow-md mb-3">
-              <i data-lucide="music" class="h-7 w-7"></i>
-            </span>
-            <span class="text-xl sm:text-2xl font-black text-slate-900">放音樂</span>
-            <span class="mt-1 text-xs font-semibold text-sky-800">點一下就播放</span>
-          </button>
-
-          <button type="button" data-nav="joke" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-pink-200 bg-gradient-to-b from-pink-50 to-rose-100/70 p-5 sm:p-6 text-center shadow-sm hover:border-pink-300 min-h-[152px]">
-            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-400 text-white shadow-md mb-3">
-              <i data-lucide="laugh" class="h-7 w-7"></i>
-            </span>
-            <span class="text-xl sm:text-2xl font-black text-slate-900">講笑話</span>
-            <span class="mt-1 text-xs font-semibold text-pink-800">超好笑猜謎翻牌</span>
-          </button>
-        </div>
-
-        <!-- Quiet Companion Button -->
-        <button type="button" id="btnEnterQuiet" class="kid-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-indigo-200/80 bg-white/85 px-4 py-3.5 text-sm sm:text-base font-bold text-indigo-800 hover:bg-indigo-50/80 shadow-sm">
-          <i data-lucide="moon" class="h-5 w-5"></i>
-          <span>我現在想安靜休息一下</span>
+          <span class="char-shadow" aria-hidden="true"></span>
         </button>
       </section>
 
+      <div class="greeting-card">
+        <div id="connectionBanner" class="hidden" role="status" aria-live="polite"></div>
+        <h1 id="homeGreeting">嗨，小朋友！我是小奇</h1>
+        <p class="sub">這是我的房間。點書桌、沙發、書架逛逛，或直接跟我說話！</p>
+        <button type="button" id="btnHomeSpeakGreeting" class="theme-accent-bg kid-btn">
+          <i data-lucide="volume-2"></i><span>打招呼給我聽</span>
+        </button>
+        <p id="deviceStatusLine">
+          <span id="deviceStatusDot"></span>
+          <span id="deviceStatusText">已偵測設備：載入中…</span>
+          <button type="button" id="btnOpenDeviceGuide">怎麼打開？</button>
+        </p>
+      </div>
+
+      <div id="recommendPanel" class="hidden" role="dialog" aria-labelledby="recommendTitle">
+        <button type="button" id="btnCloseRecommend" aria-label="關閉推薦">✕</button>
+        <h2 id="recommendTitle">小奇的推薦</h2>
+        <p id="recommendText"></p>
+        <div id="recommendActions"></div>
+      </div>
+
       <!-- CHAT VIEW -->
-      <section id="view-chat" class="hidden fade-in flex-1 flex flex-col gap-3">
+      <section id="view-chat" class="room-panel hidden fade-in" aria-label="聊天">
         <div class="flex items-center justify-between">
           <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
-            <span>回首頁</span>
+            <span>回房間</span>
           </button>
           <span class="text-base font-black text-orange-700">💬 陪我聊天</span>
           <button type="button" id="btnResetChat" class="kid-btn rounded-full bg-white border border-stone-200 px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-800">
@@ -350,7 +811,7 @@
           </button>
         </div>
 
-        <div class="flex flex-1 min-h-[360px] max-h-[500px] flex-col rounded-[1.75rem] border-2 border-orange-200/80 bg-white shadow-sm overflow-hidden">
+        <div class="flex flex-col rounded-[1.75rem] border-2 border-orange-200/80 bg-white shadow-sm overflow-hidden">
           <div id="chatConnectionStatus" class="hidden border-b border-amber-100 bg-amber-50 px-4 py-2 text-xs font-bold leading-relaxed text-amber-900" role="status" aria-live="polite"></div>
           <div id="chatMessages" class="chat-scroll flex-1 overflow-y-auto p-4 space-y-3 bg-orange-50/30" aria-live="polite"></div>
 
@@ -376,11 +837,11 @@
       </section>
 
       <!-- STORY VIEW -->
-      <section id="view-story" class="hidden fade-in flex-1 flex flex-col gap-4">
+      <section id="view-story" class="room-panel centered hidden fade-in" aria-label="story">
         <div class="flex items-center justify-between">
           <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
-            <span>回首頁</span>
+            <span>回房間</span>
           </button>
           <span class="text-base font-black text-emerald-700">📖 聽故事</span>
           <div class="w-16"></div>
@@ -427,11 +888,11 @@
       </section>
 
       <!-- MUSIC VIEW -->
-      <section id="view-music" class="hidden fade-in flex-1 flex flex-col gap-4">
+      <section id="view-music" class="room-panel centered hidden fade-in" aria-label="music">
         <div class="flex items-center justify-between">
           <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
-            <span>回首頁</span>
+            <span>回房間</span>
           </button>
           <span class="text-base font-black text-sky-700">🎵 放音樂</span>
           <div class="w-16"></div>
@@ -475,11 +936,11 @@
       </section>
 
       <!-- JOKE VIEW -->
-      <section id="view-joke" class="hidden fade-in flex-1 flex flex-col gap-4">
+      <section id="view-joke" class="room-panel centered hidden fade-in" aria-label="joke">
         <div class="flex items-center justify-between">
           <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
             <i data-lucide="arrow-left" class="h-4 w-4"></i>
-            <span>回首頁</span>
+            <span>回房間</span>
           </button>
           <span class="text-base font-black text-pink-700">😄 講笑話</span>
           <span id="jokeCounter" class="rounded-full bg-pink-100 px-2.5 py-1 text-xs font-bold text-pink-800">1 / 10</span>
@@ -515,7 +976,7 @@
       </section>
 
       <!-- QUIET MODE VIEW -->
-      <section id="view-quiet" class="theme-quiet-bg hidden fade-in flex-1 flex flex-col items-center justify-center text-center gap-6 rounded-[2rem] border-2 border-white/20 p-8 text-white shadow-lg">
+      <section id="view-quiet" class="room-panel centered theme-quiet-bg hidden fade-in" aria-label="安靜休息">
         <div class="pulse-ring flex h-24 w-24 items-center justify-center rounded-full bg-white/15 border border-white/30 text-5xl">
           🌙
         </div>
@@ -528,10 +989,28 @@
         </button>
       </section>
     </main>
+
+    <nav class="dock" aria-label="主要功能">
+      <button type="button" id="btnDockChat" class="dock-side kid-btn" aria-label="打開聊天">
+        <i data-lucide="message-circle-heart"></i><span>聊天</span>
+      </button>
+      <button type="button" id="btnDockHomework" class="dock-side kid-btn" aria-label="寫功課：拍照問功課">
+        <i data-lucide="pencil-line"></i><span>寫功課</span>
+      </button>
+      <button type="button" id="btnToggleMicHome" class="kid-btn" aria-label="跟小奇說話：即時對談">
+        <i data-lucide="mic" id="micHomeIcon"></i><span id="micHomeText">跟小奇說話</span>
+      </button>
+      <button type="button" id="btnEnterQuiet" class="dock-side kid-btn" aria-label="我現在想安靜休息一下">
+        <i data-lucide="moon"></i><span>安靜休息</span>
+      </button>
+      <button type="button" id="btnToggleCamHome" class="dock-side kid-btn" aria-label="開關本機鏡頭預覽">
+        <i data-lucide="video" id="camHomeIcon"></i><span id="camHomeText">開視訊鏡頭</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Device-Aware Mic & Camera Guide Modal -->
-  <div id="deviceGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+  <div id="deviceGuideModal" class="hidden">
     <div class="w-full max-w-sm rounded-[2rem] bg-white p-5 sm:p-6 shadow-2xl border-2 border-stone-100">
       <div class="flex items-start justify-between gap-2">
         <div class="flex items-center gap-2.5">
@@ -576,7 +1055,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 transition-all duration-200">
+  <div id="toast" >
     <div class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-lg">
       <span id="toastText">好棒！</span>
     </div>
@@ -590,7 +1069,7 @@
     // Google 驗證後的信箱必須精確對應唯一座號，未設定者不自動開通。
     // Google ID Token 只以 HTTPS POST 送後端驗證，絕不儲存；
     // 只把後端核發的短期學生工作階段存 sessionStorage。
-    // localStorage 只存主題與自動朗讀偏好，不存學生資料。
+    // localStorage 只存主題、日夜模式與自動朗讀偏好，不存學生資料。
     const PREFS_KEY = 'xiaoqi_kid_prefs_v1';
     const SESSION_KEY = 'xiaoqi_student_session_v2';
     const LEGACY_SESSION_KEY = 'xiaoqi_kid_session_v1';
@@ -608,13 +1087,14 @@
 
     function loadPrefs() {
       try { localStorage.removeItem('grade2_class_shared_v1'); } catch (e) {}
-      const fallback = { theme: 'sun', autoSpeak: true };
+      const fallback = { theme: 'sun', autoSpeak: true, dayNightMode: 'auto' };
       try {
         const parsed = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
         if (!parsed || typeof parsed !== 'object') return { ...fallback };
         return {
           theme: THEMES.includes(parsed.theme) ? parsed.theme : fallback.theme,
-          autoSpeak: parsed.autoSpeak !== false
+          autoSpeak: parsed.autoSpeak !== false,
+          dayNightMode: ['auto', 'day', 'night'].includes(parsed.dayNightMode) ? parsed.dayNightMode : 'auto'
         };
       } catch (e) {
         return { ...fallback };
@@ -623,7 +1103,7 @@
 
     function savePrefs() {
       try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, autoSpeak: prefs.autoSpeak }));
+        localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, autoSpeak: prefs.autoSpeak, dayNightMode: prefs.dayNightMode || 'auto' }));
       } catch (e) {}
     }
 
@@ -1046,9 +1526,12 @@
         }
       }
       currentView = viewName;
-      ['home', 'chat', 'story', 'music', 'joke', 'quiet'].forEach(v => {
+      // 房間模式：view-home 永遠是背景場景，其他 view 以浮層面板覆蓋。
+      ['chat', 'story', 'music', 'joke', 'quiet'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== viewName);
       });
+      document.body.setAttribute('data-view', viewName);
+      if (viewName !== 'home') closeRecommend();
       if (viewName === 'chat' && chatMessages.length === 0) initChat();
       if (viewName === 'story') renderStory();
       if (viewName === 'music') {
@@ -1429,13 +1912,13 @@
     function showToast(text) {
       const el = document.getElementById('toast');
       document.getElementById('toastText').textContent = text;
-      el.classList.remove('opacity-0', 'translate-y-4');
-      el.classList.add('opacity-100', 'translate-y-0');
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, 0)';
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        el.classList.add('opacity-0', 'translate-y-4');
-        el.classList.remove('opacity-100', 'translate-y-0');
-      }, 2000);
+        el.style.opacity = '0';
+        el.style.transform = 'translate(-50%, 14px)';
+      }, 2400);
     }
 
     function stopSpeech() {
@@ -1720,6 +2203,272 @@
       if (autoSpeakNow) speakText(j.q);
     }
 
+    // ===== 房間模式：日夜場景＋小奇生活循環 =====
+    // 日夜：06:00–18:00 日間，其餘夜間；手動預覽三態 自動→日間→夜間→自動。
+    let dayNightMode = ['auto', 'day', 'night'].includes(prefs.dayNightMode) ? prefs.dayNightMode : 'auto';
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function autoDayNight() {
+      const hour = new Date().getHours();
+      return (hour >= 6 && hour < 18) ? 'day' : 'night';
+    }
+    function applyDayNight() {
+      const scene = dayNightMode === 'auto' ? autoDayNight() : dayNightMode;
+      document.body.setAttribute('data-daynight', scene);
+      const label = document.getElementById('dayNightLabel');
+      if (label) label.textContent = dayNightMode === 'auto'
+        ? '自動・' + (scene === 'day' ? '日間' : '夜間')
+        : (dayNightMode === 'day' ? '日間' : '夜間');
+    }
+    function cycleDayNight() {
+      dayNightMode = dayNightMode === 'auto' ? 'day' : (dayNightMode === 'day' ? 'night' : 'auto');
+      prefs.dayNightMode = dayNightMode;
+      savePrefs();
+      applyDayNight();
+      showToast(dayNightMode === 'auto' ? '房間回到自動日夜囉'
+        : (dayNightMode === 'day' ? '預覽日間的房間' : '預覽夜間的房間，檯燈亮起來了'));
+    }
+
+    // 小奇的活動：位置為房間舞台百分比（left, top=腳底），pose 對應 SVG 姿勢。
+    const ROOM_ACTIVITIES = [
+      { id: 'homework', pose: 'homework', x: 28, y: 76, label: '在書桌寫功課',
+        bubbles: ['這一題慢慢想就好。', '我先把題目看清楚喔。', '寫完一題，休息一下眼睛。', '不會的可以拍照問我！'] },
+      { id: 'chat', pose: 'chat', x: 50, y: 79, label: '在沙發休息聊天',
+        bubbles: ['沙發軟軟的，好舒服。', '今天有什麼好玩的事嗎？', '想聊天就按下面的大按鈕。', '慢慢來，我都在這裡。'] },
+      { id: 'reading', pose: 'reading', x: 17.5, y: 71, label: '在書架旁看書',
+        bubbles: ['這本故事好好看喔。', '我看到小恐龍那一頁了！', '一起聽故事好不好？', '看書的時候心會靜下來。'] },
+      { id: 'music', pose: 'music', x: 84, y: 89, label: '在音響旁聽音樂',
+        bubbles: ['這首歌的節奏好輕快。', '跟著音樂搖一搖吧。', '想聽哪一首呢？', '音樂讓房間變開心了。'] },
+      { id: 'exercise', pose: 'exercise', x: 32, y: 88, label: '在運動墊動一動',
+        bubbles: ['伸伸懶腰，身體醒過來！', '跳十下就好，不用急。', '動一動，腦袋更清楚。', '記得喝水休息喔。'] },
+      { id: 'rest', pose: 'rest', x: 71, y: 71, label: '在床邊安靜休息',
+        bubbles: ['我先安靜休息一下。', '深呼吸，慢慢吐氣……', '不用說話也沒關係喔。', '休息夠了再一起玩。'] },
+      { id: 'watering', pose: 'watering', x: 64, y: 63, label: '在窗邊澆花',
+        bubbles: ['小植物喝水囉。', '葉子綠綠的真好看。', '慢慢澆，不要太多喔。', '謝謝你陪我照顧它。'] },
+      { id: 'joke', pose: 'joke', x: 60, y: 72, label: '在窗邊想笑話',
+        bubbles: ['我想到一個笑話了！', '窗外的雲好像棉花糖。', '想聽笑話就點窗邊喔。', '嘿嘿，先不告訴你答案。'] }
+    ];
+    const EXERCISE_IDEAS = [
+      '原地輕輕跳 10 下，數到 10 就休息。',
+      '雙手向上伸，慢慢數到 5，再放下來，重複 3 次。',
+      '像小企鵝一樣左右搖擺走 8 步。',
+      '坐著轉轉肩膀，前面 5 圈、後面 5 圈。',
+      '深呼吸 3 次，每次慢慢吐氣，肩膀放鬆。'
+    ];
+    let roomPaused = false;
+    let roomPanelOpen = false;
+    let roomTimer = null;
+    let roomBubbleTimer = null;
+    let currentActivity = null;
+    let charPos = { x: 50, y: 79 };
+    let roomLivePose = false;
+
+    function pickBubble(activity) {
+      const list = activity.bubbles;
+      return list[Math.floor(Math.random() * list.length)];
+    }
+    function setBubble(text) {
+      const bubble = document.getElementById('xiaoqiBubble');
+      if (bubble) bubble.textContent = text;
+    }
+    function placeChar(x, y, animate) {
+      const el = document.getElementById('xiaoqiChar');
+      if (!el) return;
+      const dx = x - charPos.x;
+      const dy = y - charPos.y;
+      const dist = Math.hypot(dx, dy);
+      const flip = document.getElementById('charFlip');
+      if (flip && Math.abs(dx) > 1) {
+        const depthScale = 0.84 + Math.max(0, Math.min(1, (y - 58) / 36)) * 0.3;
+        flip.style.transform = 'scale(' + (dx < 0 ? -depthScale : depthScale) + ',' + depthScale + ')';
+      }
+      const duration = (!animate || reducedMotionQuery.matches || dist < 1)
+        ? 0 : Math.min(2600, Math.max(700, dist * 42));
+      el.style.transition = duration
+        ? 'left ' + duration + 'ms ease-in-out, top ' + duration + 'ms ease-in-out'
+        : 'none';
+      el.classList.toggle('walking', duration > 0);
+      el.style.left = x + '%';
+      el.style.top = y + '%';
+      el.style.zIndex = String(14 + Math.round(y / 6));
+      charPos = { x: x, y: y };
+      return duration;
+    }
+    function clearRoomTimers() {
+      if (roomTimer) { clearTimeout(roomTimer); roomTimer = null; }
+      if (roomBubbleTimer) { clearTimeout(roomBubbleTimer); roomBubbleTimer = null; }
+    }
+    function scheduleNextActivity(delayMs) {
+      clearRoomTimers();
+      if (roomPaused || roomPanelOpen || roomLivePose) return;
+      roomTimer = setTimeout(goNextActivity, delayMs);
+    }
+    function goNextActivity() {
+      if (roomPaused || roomPanelOpen || roomLivePose) return;
+      // 隨機挑下一個活動，且不與上一個相同，不要一直做同一件事。
+      const pool = ROOM_ACTIVITIES.filter(a => !currentActivity || a.id !== currentActivity.id);
+      const next = pool[Math.floor(Math.random() * pool.length)];
+      currentActivity = next;
+      const el = document.getElementById('xiaoqiChar');
+      setBubble('我去' + next.label.replace(/^在/, '') + '囉…');
+      const walkMs = placeChar(next.x, next.y, true) || 0;
+      roomTimer = setTimeout(() => {
+        if (el) {
+          el.classList.remove('walking');
+          el.setAttribute('data-pose', next.pose);
+          el.setAttribute('aria-label', '小奇' + next.label + '：點我看看推薦');
+        }
+        setBubble(pickBubble(next));
+        const stayMs = 6000 + Math.random() * 8000; // 停留隨機約 6–14 秒
+        roomBubbleTimer = setTimeout(() => {
+          if (!roomPaused && !roomPanelOpen && !roomLivePose) setBubble(pickBubble(next));
+        }, Math.floor(stayMs / 2));
+        scheduleNextActivity(stayMs);
+      }, walkMs);
+    }
+    function setRoomPaused(paused) {
+      roomPaused = paused;
+      const btn = document.getElementById('btnPauseRoom');
+      const label = document.getElementById('pauseRoomLabel');
+      if (btn) btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      if (label) label.textContent = paused ? '繼續' : '暫停';
+      const el = document.getElementById('xiaoqiChar');
+      if (paused) {
+        clearRoomTimers();
+        if (el) {
+          // 凍結在目前位置（走路途中暫停也停在原地）
+          const stage = el.parentElement;
+          if (stage) {
+            const cs = getComputedStyle(el);
+            const px = parseFloat(cs.left), py = parseFloat(cs.top);
+            if (isFinite(px) && stage.clientWidth) {
+              el.style.transition = 'none';
+              el.style.left = (px / stage.clientWidth * 100) + '%';
+              el.style.top = (py / stage.clientHeight * 100) + '%';
+              charPos = { x: px / stage.clientWidth * 100, y: py / stage.clientHeight * 100 };
+            }
+          }
+          el.classList.remove('walking');
+          el.setAttribute('data-pose', 'rest');
+        }
+        setBubble('我先休息一下，你慢慢來。');
+      } else {
+        setBubble('好，我繼續在房間裡活動囉！');
+        scheduleNextActivity(900);
+      }
+    }
+    function closeRecommend() {
+      const panel = document.getElementById('recommendPanel');
+      if (panel) panel.classList.add('hidden');
+      if (roomPanelOpen) {
+        roomPanelOpen = false;
+        scheduleNextActivity(1600);
+      }
+    }
+    function openRecommend(title, text, actions) {
+      const panel = document.getElementById('recommendPanel');
+      if (!panel) return;
+      document.getElementById('recommendTitle').textContent = title;
+      document.getElementById('recommendText').textContent = text;
+      const box = document.getElementById('recommendActions');
+      box.innerHTML = '';
+      actions.forEach((action, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rec-btn kid-btn' + (idx > 0 ? ' secondary' : '');
+        btn.textContent = action.label;
+        btn.addEventListener('click', () => { closeRecommend(); action.run(); });
+        box.appendChild(btn);
+      });
+      panel.classList.remove('hidden');
+      roomPanelOpen = true;
+      clearRoomTimers();
+    }
+    function openChatAndPhoto() {
+      switchView('chat');
+      showToast('只拍題目就好，不要拍到臉和名字喔。照片只用來回答問題，不會保存。');
+      setTimeout(() => document.getElementById('chatPhotoInput').click(), 350);
+    }
+    function exerciseRecommend() {
+      const idea = EXERCISE_IDEAS[Math.floor(Math.random() * EXERCISE_IDEAS.length)];
+      openRecommend('🤸 運動小任務', idea + ' 做完如果想聊天，我陪你慢慢說。', [
+        { label: '開始跟小奇說話', run: () => toggleMicListening(true) },
+        { label: '換一個小任務', run: exerciseRecommend },
+        { label: '先休息一下', run: () => switchView('quiet') }
+      ]);
+    }
+    function characterRecommend() {
+      const activity = currentActivity || ROOM_ACTIVITIES[1];
+      const byId = {
+        homework: ['✏️ 小奇在寫功課', '有題目卡住了嗎？拍給我看，我陪你一步一步想，不直接給答案喔。', [
+          { label: '拍照問功課', run: openChatAndPhoto },
+          { label: '打開聊天', run: () => switchView('chat') }]],
+        reading: ['📖 小奇在看書', '我正在看的故事很有趣，要一起聽嗎？', [
+          { label: '打開故事', run: () => switchView('story') },
+          { label: '跟小奇說話', run: () => toggleMicListening(true) }]],
+        music: ['🎵 小奇在聽音樂', '這首歌聽起來很舒服，要一起聽嗎？', [
+          { label: '打開音樂', run: () => switchView('music') },
+          { label: '跟小奇說話', run: () => toggleMicListening(true) }]],
+        exercise: null,
+        rest: ['🌙 小奇在休息', '安安靜靜的也很好。要一起安靜休息一下嗎？', [
+          { label: '安靜休息', run: () => switchView('quiet') },
+          { label: '輕輕聊聊天', run: () => toggleMicListening(true) }]],
+        chat: ['🛋️ 小奇在沙發上', '坐下來陪我聊聊吧，今天過得怎麼樣？', [
+          { label: '跟小奇說話', run: () => toggleMicListening(true) },
+          { label: '打字聊天', run: () => switchView('chat') }]],
+        watering: ['🪴 小奇在澆花', '小植物喝飽水了。想聽個故事，還是聊聊天？', [
+          { label: '聽故事', run: () => switchView('story') },
+          { label: '跟小奇說話', run: () => toggleMicListening(true) }]],
+        joke: ['🪟 小奇想到笑話了', '我剛剛在窗邊想到一個笑話，要聽聽看嗎？', [
+          { label: '聽笑話', run: () => switchView('joke') },
+          { label: '跟小奇說話', run: () => toggleMicListening(true) }]]
+      };
+      if (activity.id === 'exercise') { exerciseRecommend(); return; }
+      const rec = byId[activity.id] || byId.chat;
+      openRecommend(rec[0], rec[1], rec[2]);
+    }
+    function hotspotAction(name) {
+      closeRecommend();
+      if (name === 'homework') {
+        switchView('chat');
+        showToast('書桌區：點相機拍照問功課，或打字告訴我哪一題卡住了。');
+      } else if (name === 'chat') {
+        switchView('chat');
+        if (!liveMode && !liveStarting && !voiceConversationMode) toggleMicListening(false);
+      } else if (name === 'story') switchView('story');
+      else if (name === 'music') switchView('music');
+      else if (name === 'joke') switchView('joke');
+      else if (name === 'quiet') switchView('quiet');
+      else if (name === 'exercise') exerciseRecommend();
+      else if (name === 'mirror') toggleCamera();
+    }
+    // Live 對談時，小奇回到沙發面對你；結束後恢復生活循環。
+    function syncRoomLivePose(active) {
+      if (active === roomLivePose) return;
+      roomLivePose = active;
+      const el = document.getElementById('xiaoqiChar');
+      if (active) {
+        clearRoomTimers();
+        placeChar(50, 79, true);
+        if (el) el.setAttribute('data-pose', 'chat');
+        setBubble('我在聽你說，慢慢來就好。');
+      } else if (!roomPaused && !roomPanelOpen) {
+        setBubble('聊完了，我繼續在房間裡逛逛。');
+        scheduleNextActivity(2200);
+      }
+    }
+    function initRoom() {
+      applyDayNight();
+      setInterval(() => { if (dayNightMode === 'auto') applyDayNight(); }, 60000);
+      const el = document.getElementById('xiaoqiChar');
+      currentActivity = ROOM_ACTIVITIES[1];
+      placeChar(50, 79, false);
+      const flip = document.getElementById('charFlip');
+      if (flip) flip.style.transform = 'scale(0.98,0.98)';
+      if (el) el.setAttribute('data-pose', 'chat');
+      scheduleNextActivity(reducedMotionQuery.matches ? 9000 : 4200);
+    }
+
     function bindEvents() {
       document.querySelectorAll('.theme-pick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1748,7 +2497,7 @@
       document.getElementById('btnLeaveQuiet').addEventListener('click', () => switchView('home'));
 
       document.getElementById('btnHomeSpeakGreeting').addEventListener('click', () => {
-        speakText('嗨，' + studentName + '！我是' + nickname + '，下課想聊天、聽故事、放音樂，還是聽笑話呢？', true);
+        speakText('嗨，' + studentName + '！我是' + nickname + '，歡迎來我的房間。想聊天、聽故事、放音樂，還是聽笑話呢？', true);
       });
 
       document.getElementById('btnToggleVoice').addEventListener('click', () => {
@@ -2027,23 +2776,15 @@
       const homeBtn = document.getElementById('btnToggleMicHome');
       const homeText = document.getElementById('micHomeText');
       const chatBtn = document.getElementById('btnChatMic');
-      if (isListeningMic || liveMode || liveStarting) {
-        homeBtn.classList.add('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
-        homeBtn.classList.remove('bg-rose-50', 'text-rose-700', 'border-rose-200');
-        homeText.textContent = liveMode || liveStarting ? '即時對談中…點一下結束' : (voiceConversationMode ? '語音對談中…點一下結束' : '我正在聽…點一下停止');
-        if (chatBtn) {
-          chatBtn.classList.add('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
-          chatBtn.classList.remove('bg-rose-50', 'text-rose-600', 'border-rose-200');
-        }
-      } else {
-        homeBtn.classList.remove('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
-        homeBtn.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
-        homeText.textContent = '用說的聊天';
-        if (chatBtn) {
-          chatBtn.classList.remove('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
-          chatBtn.classList.add('bg-rose-50', 'text-rose-600', 'border-rose-200');
-        }
-      }
+      const active = isListeningMic || liveMode || liveStarting;
+      homeBtn.classList.toggle('mic-listening', active);
+      homeText.textContent = liveStarting ? '正在連線…'
+        : liveMode ? '即時對談中・點一下結束'
+        : isListeningMic ? (voiceConversationMode ? '語音對談中・點一下結束' : '我正在聽…點一下停止')
+        : '跟小奇說話';
+      if (chatBtn) chatBtn.classList.toggle('mic-listening', active);
+      document.body.classList.toggle('live-active', Boolean(liveMode || liveStarting));
+      syncRoomLivePose(Boolean(liveMode || liveStarting));
       updateDeviceStatusBar();
     }
 
@@ -2459,6 +3200,16 @@
     });
 
 
+    document.getElementById('btnDayNight').addEventListener('click', cycleDayNight);
+    document.getElementById('btnPauseRoom').addEventListener('click', () => setRoomPaused(!roomPaused));
+    document.getElementById('xiaoqiChar').addEventListener('click', characterRecommend);
+    document.getElementById('btnCloseRecommend').addEventListener('click', closeRecommend);
+    document.querySelectorAll('.hotspot').forEach(btn => {
+      btn.addEventListener('click', () => { stopSpeech(); hotspotAction(btn.dataset.hotspot); });
+    });
+    document.getElementById('btnDockChat').addEventListener('click', () => switchView('chat'));
+    document.getElementById('btnDockHomework').addEventListener('click', openChatAndPhoto);
+    initRoom();
     bindEvents();
     renderIdentity();
     updateDeviceStatusBar();
