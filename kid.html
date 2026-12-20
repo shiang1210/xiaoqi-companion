@@ -1025,11 +1025,12 @@
 
     function stopCameraAndMic() {
       stopCamera();
+      if (typeof stopLiveConversation === 'function') stopLiveConversation(true);
       stopMicListening();
     }
 
     function switchView(viewName) {
-      if (viewName !== 'home') stopCameraAndMic();
+      if (viewName !== 'home' && viewName !== 'chat') stopCameraAndMic();
       if (viewName === 'quiet') {
         stopMusic();
         stopSpeech();
@@ -1370,10 +1371,11 @@
       }
     }
 
-    function speakText(text, force = false) {
-      if (!force && !prefs.autoSpeak) return;
+    function speakText(text, force = false, onDone) {
+      if (!force && !prefs.autoSpeak) { if (onDone) onDone(); return; }
       if (!('speechSynthesis' in window)) {
         if (force) showToast('這個瀏覽器暫時不能唸聲音喔');
+        if (onDone) onDone();
         return;
       }
       try {
@@ -1385,9 +1387,11 @@
         const voices = window.speechSynthesis.getVoices();
         const twVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('zh-tw'));
         if (twVoice) utter.voice = twVoice;
+        if (onDone) { utter.onend = onDone; utter.onerror = onDone; }
         window.speechSynthesis.speak(utter);
       } catch (e) {
         if (force) showToast('目前沒辦法播放語音');
+        if (onDone) onDone();
       }
     }
 
@@ -1748,6 +1752,25 @@
     let isCameraOn = false;
     let isListeningMic = false;
     let speechRec = null;
+    let voiceConversationMode = false;
+    let voiceRestartCount = 0;
+    // Gemini Live 即時對談狀態
+    let liveMode = false;
+    let liveStarting = false;
+    let liveSetupDone = false;
+    let liveWs = null;
+    let liveStream = null;
+    let liveCaptureCtx = null;
+    let liveSourceNode = null;
+    let liveProcessor = null;
+    let livePlayCtx = null;
+    let liveNextPlayTime = 0;
+    let livePlaySources = [];
+    let liveKidText = '';
+    let liveAiText = '';
+    let liveKidMsgIdx = -1;
+    let liveAiMsgIdx = -1;
+    let liveSessionLines = [];
     let lastGuideAction = 'mic'; // 'mic' | 'cam'
     let guideSelectedOs = 'desktop';
 
@@ -1929,10 +1952,10 @@
       const homeBtn = document.getElementById('btnToggleMicHome');
       const homeText = document.getElementById('micHomeText');
       const chatBtn = document.getElementById('btnChatMic');
-      if (isListeningMic) {
+      if (isListeningMic || liveMode || liveStarting) {
         homeBtn.classList.add('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
         homeBtn.classList.remove('bg-rose-50', 'text-rose-700', 'border-rose-200');
-        homeText.textContent = '我正在聽…點一下停止';
+        homeText.textContent = liveMode || liveStarting ? '即時對談中…點一下結束' : (voiceConversationMode ? '語音對談中…點一下結束' : '我正在聽…點一下停止');
         if (chatBtn) {
           chatBtn.classList.add('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
           chatBtn.classList.remove('bg-rose-50', 'text-rose-600', 'border-rose-200');
@@ -1950,6 +1973,7 @@
     }
 
     function stopMicListening() {
+      voiceConversationMode = false;
       if (speechRec) {
         try { speechRec.stop(); } catch (e) {}
         speechRec = null;
@@ -1958,69 +1982,369 @@
       updateMicButtonsUI();
     }
 
-    async function toggleMicListening(switchToChatAfter) {
-      if (isListeningMic) {
-        stopMicListening();
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        openDeviceGuide('mic', '目前這個預覽環境沒有開放麥克風權限，在真實裝置上可以照下面步驟打開。');
-        return;
-      }
-      try {
-        const testStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        testStream.getTracks().forEach(t => t.stop());
-      } catch (err) {
-        openDeviceGuide('mic', explainMediaError(err, 'mic'));
-        return;
-      }
-
+    function startMicListening(switchToChatAfter) {
+      if (isListeningMic || chatSending) return;
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
-        showToast('麥克風已就緒，但此瀏覽器暫不支援語音轉文字');
+        voiceConversationMode = false;
+        openDeviceGuide('mic', '這個瀏覽器不支援網頁語音辨識。請改用 Chrome 開啟小奇，或先用打字聊天。');
+        updateMicButtonsUI();
         return;
       }
-
       try {
         stopSpeech();
-        speechRec = new SpeechRec();
-        speechRec.lang = 'zh-TW';
-        speechRec.interimResults = false;
-        speechRec.maxAlternatives = 1;
-        speechRec.onstart = () => {
+        const rec = new SpeechRec();
+        speechRec = rec;
+        rec.lang = 'zh-TW';
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.maxAlternatives = 1;
+        let gotFinal = false;
+        rec.onstart = () => {
           isListeningMic = true;
           updateMicButtonsUI();
-          showToast('開始聽你說話囉！');
+          showToast(voiceConversationMode ? '語音對談中，我在聽你說…' : '開始聽你說話囉！');
         };
-        speechRec.onresult = (event) => {
-          if (!isListeningMic) return;
-          const transcript = event.results && event.results[0] && event.results[0][0]
-            ? event.results[0][0].transcript.trim()
-            : '';
-          if (transcript) {
+        rec.onresult = (event) => {
+          let interim = '';
+          let finalText = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const t = event.results[i][0] ? event.results[i][0].transcript : '';
+            if (event.results[i].isFinal) finalText += t;
+            else interim += t;
+          }
+          const input = document.getElementById('chatInput');
+          if (input && interim) input.value = interim.trim();
+          if (finalText.trim() && !gotFinal) {
+            gotFinal = true;
+            voiceRestartCount = 0;
+            if (input) input.value = '';
             if (switchToChatAfter && currentView !== 'chat') switchView('chat');
-            void sendChatMessage(transcript);
+            void sendChatMessage(finalText.trim());
           }
         };
-        speechRec.onerror = (event) => {
+        rec.onerror = (event) => {
           isListeningMic = false;
           updateMicButtonsUI();
           if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            voiceConversationMode = false;
             openDeviceGuide('mic', '麥克風權限被擋住了，可以照下面步驟按「允許」。');
-          } else {
+          } else if (event.error === 'no-speech' && voiceConversationMode && voiceRestartCount < 3) {
+            voiceRestartCount++;
+            setTimeout(() => startMicListening(switchToChatAfter), 400);
+          } else if (event.error === 'network') {
+            voiceConversationMode = false;
+            showToast('語音辨識連不上網路服務，請檢查網路，或改用打字。');
+            updateMicButtonsUI();
+          } else if (event.error !== 'aborted') {
             showToast('沒有聽清楚喔，再試一次吧！');
           }
         };
-        speechRec.onend = () => {
+        rec.onend = () => {
           isListeningMic = false;
+          if (speechRec === rec) speechRec = null;
           updateMicButtonsUI();
         };
-        speechRec.start();
+        rec.start();
       } catch (e) {
         isListeningMic = false;
+        voiceConversationMode = false;
         updateMicButtonsUI();
         openDeviceGuide('mic', explainMediaError(e, 'mic'));
       }
+    }
+
+
+    // === Gemini Live 即時對談 ===
+    // 後端鑄造短效 token（鎖定模型/提示詞/tools），前端以 access_token
+    // 連 BidiGenerateContentConstrained；API Key 不進前端。
+    // 逐字稿只即時顯示在畫面，結束時送後端摘要，原文不存試算表。
+    const LIVE_WS_BASE = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
+
+    function liveBase64FromBytes(bytes) {
+      let bin = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(bin);
+    }
+
+    function liveDownsampleToPcm16(input, inputRate) {
+      const ratio = inputRate / 16000;
+      const outLen = Math.floor(input.length / ratio);
+      const out = new Int16Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const start = Math.floor(i * ratio);
+        const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+        let sum = 0;
+        for (let j = start; j < end; j++) sum += input[j];
+        const avg = sum / Math.max(1, end - start);
+        const clamped = Math.max(-1, Math.min(1, avg));
+        out[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+      }
+      return new Uint8Array(out.buffer);
+    }
+
+    function livePlayPcm24(base64) {
+      try {
+        if (!livePlayCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          livePlayCtx = new Ctx();
+          liveNextPlayTime = 0;
+        }
+        if (livePlayCtx.state === 'suspended') void livePlayCtx.resume();
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const pcm = new Int16Array(bytes.buffer, 0, Math.floor(bytes.length / 2));
+        const buffer = livePlayCtx.createBuffer(1, pcm.length, 24000);
+        const channel = buffer.getChannelData(0);
+        for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
+        const src = livePlayCtx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(livePlayCtx.destination);
+        const startAt = Math.max(livePlayCtx.currentTime + 0.02, liveNextPlayTime);
+        src.start(startAt);
+        liveNextPlayTime = startAt + buffer.duration;
+        livePlaySources.push(src);
+        src.onended = () => {
+          livePlaySources = livePlaySources.filter(x => x !== src);
+        };
+      } catch (e) { /* 播放失敗不中斷對談 */ }
+    }
+
+    function liveClearPlayback() {
+      livePlaySources.forEach(src => { try { src.stop(); } catch (e) {} });
+      livePlaySources = [];
+      liveNextPlayTime = 0;
+    }
+
+    function liveUpsertMessage(role, text) {
+      if (!text) return;
+      if (chatMessages.length === 0) initChat();
+      const idx = role === 'kid' ? liveKidMsgIdx : liveAiMsgIdx;
+      if (idx >= 0 && chatMessages[idx]) {
+        chatMessages[idx].text = text;
+      } else {
+        chatMessages.push({ role: role, text: text, time: nowClock(), live: true });
+        if (role === 'kid') liveKidMsgIdx = chatMessages.length - 1;
+        else liveAiMsgIdx = chatMessages.length - 1;
+      }
+      renderChat();
+    }
+
+    function liveFlushTurn() {
+      if (liveKidText.trim()) liveSessionLines.push('使用者：' + liveKidText.trim());
+      if (liveAiText.trim()) liveSessionLines.push(nickname + '：' + liveAiText.trim());
+      liveKidText = '';
+      liveAiText = '';
+      liveKidMsgIdx = -1;
+      liveAiMsgIdx = -1;
+    }
+
+    function liveSendSummary() {
+      liveFlushTurn();
+      const transcript = liveSessionLines.join('\n').slice(0, 6000);
+      liveSessionLines = [];
+      if (!transcript || !canUseApi()) return;
+      // 只送摘要請求；後端只存摘要，原文不落盤。
+      apiPost('liveSummary', { transcript: transcript })
+        .then(data => {
+          if (data && data.summary) {
+            chatMessages.push({ role: 'ai', text: String(data.summary), time: nowClock() });
+            renderChat();
+          }
+        })
+        .catch(() => { /* 摘要失敗不打擾使用者 */ });
+    }
+
+    function stopLiveConversation(sendSummary) {
+      const wasLive = liveMode || liveStarting;
+      liveMode = false;
+      liveStarting = false;
+      liveSetupDone = false;
+      if (liveProcessor) {
+        try { liveProcessor.disconnect(); } catch (e) {}
+        liveProcessor = null;
+      }
+      if (liveSourceNode) {
+        try { liveSourceNode.disconnect(); } catch (e) {}
+        liveSourceNode = null;
+      }
+      if (liveStream) {
+        liveStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        liveStream = null;
+      }
+      if (liveCaptureCtx) {
+        try { void liveCaptureCtx.close(); } catch (e) {}
+        liveCaptureCtx = null;
+      }
+      liveClearPlayback();
+      if (liveWs) {
+        const ws = liveWs;
+        liveWs = null;
+        try { ws.close(1000, 'Done'); } catch (e) {}
+      }
+      if (wasLive && sendSummary) liveSendSummary();
+      else { liveFlushTurn(); liveSessionLines = []; }
+      updateMicButtonsUI();
+    }
+
+    async function liveStartCapture() {
+      liveStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      liveCaptureCtx = new Ctx();
+      if (liveCaptureCtx.state === 'suspended') await liveCaptureCtx.resume();
+      liveSourceNode = liveCaptureCtx.createMediaStreamSource(liveStream);
+      liveProcessor = liveCaptureCtx.createScriptProcessor(4096, 1, 1);
+      const inputRate = liveCaptureCtx.sampleRate;
+      liveProcessor.onaudioprocess = (event) => {
+        if (!liveMode || !liveSetupDone || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+        const input = event.inputBuffer.getChannelData(0);
+        const pcmBytes = liveDownsampleToPcm16(input, inputRate);
+        liveWs.send(JSON.stringify({
+          realtimeInput: {
+            audio: { data: liveBase64FromBytes(pcmBytes), mimeType: 'audio/pcm;rate=16000' }
+          }
+        }));
+      };
+      liveSourceNode.connect(liveProcessor);
+      liveProcessor.connect(liveCaptureCtx.destination);
+    }
+
+    async function startLiveConversation(switchToChatAfter) {
+      if (liveMode || liveStarting) return;
+      if (!canUseApi()) {
+        showToast('請先用老師設定的學生帳號登入，才能即時對談喔。');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+          !(window.AudioContext || window.webkitAudioContext)) {
+        showToast('這個瀏覽器不支援即時對談，改用語音辨識對談。');
+        startBrowserVoiceConversation(switchToChatAfter);
+        return;
+      }
+      liveStarting = true;
+      updateMicButtonsUI();
+      showToast('正在連線即時對談…');
+      try {
+        stopSpeech();
+        const data = await apiPost('liveToken', {});
+        const token = String(data.token || '');
+        const model = String(data.model || 'gemini-live-1');
+        if (!token) throw new Error('後端沒有回傳即時對談 token');
+        if (switchToChatAfter && currentView !== 'chat') switchView('chat');
+        const ws = new WebSocket(LIVE_WS_BASE + '?access_token=' + encodeURIComponent(token));
+        liveWs = ws;
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('即時對談連線逾時')), 15000);
+          ws.onopen = () => {
+            ws.send(JSON.stringify({
+              setup: {
+                model: 'models/' + model,
+                generationConfig: { responseModalities: ['AUDIO'] },
+                inputAudioTranscription: {},
+                outputAudioTranscription: {}
+              }
+            }));
+          };
+          ws.onmessage = async (event) => {
+            const raw = typeof event.data === 'string' ? event.data : await event.data.text();
+            let msg = null;
+            try { msg = JSON.parse(raw); } catch (e) { return; }
+            if (msg.setupComplete) {
+              clearTimeout(timer);
+              liveSetupDone = true;
+              resolve();
+              return;
+            }
+            handleLiveServerMessage(msg);
+          };
+          ws.onerror = () => {
+            if (!liveSetupDone) { clearTimeout(timer); reject(new Error('即時對談連線失敗')); }
+          };
+          ws.onclose = (event) => {
+            if (!liveSetupDone) {
+              clearTimeout(timer);
+              reject(new Error('即時對談被關閉（代碼 ' + event.code + '）'));
+              return;
+            }
+            if (liveMode) {
+              const hadContent = liveSessionLines.length > 0 || liveKidText || liveAiText;
+              stopLiveConversation(true);
+              showToast(hadContent ? '即時對談結束，已送出摘要。' : '即時對談已結束。');
+            }
+          };
+        });
+        liveMode = true;
+        liveStarting = false;
+        liveSessionLines = [];
+        liveKidText = '';
+        liveAiText = '';
+        liveKidMsgIdx = -1;
+        liveAiMsgIdx = -1;
+        await liveStartCapture();
+        updateMicButtonsUI();
+        showToast('即時對談開始，直接說話就可以囉！再按一次麥克風結束。');
+      } catch (err) {
+        const message = err && err.message ? err.message : '即時對談連線失敗';
+        stopLiveConversation(false);
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
+          openDeviceGuide('mic', '麥克風權限被擋住了，可以照下面步驟按「允許」。');
+          return;
+        }
+        showToast(message + '，改用語音辨識對談。');
+        startBrowserVoiceConversation(switchToChatAfter);
+      }
+    }
+
+    function handleLiveServerMessage(msg) {
+      if (msg.goAway) {
+        showToast('即時對談即將結束…');
+        return;
+      }
+      const sc = msg.serverContent;
+      if (!sc) return;
+      if (sc.interrupted) liveClearPlayback();
+      if (sc.inputTranscription && sc.inputTranscription.text) {
+        liveKidText += sc.inputTranscription.text;
+        liveUpsertMessage('kid', liveKidText.trim());
+      }
+      if (sc.outputTranscription && sc.outputTranscription.text) {
+        liveAiText += sc.outputTranscription.text;
+        liveUpsertMessage('ai', liveAiText.trim());
+      }
+      if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+        sc.modelTurn.parts.forEach(part => {
+          if (part.inlineData && part.inlineData.data) livePlayPcm24(part.inlineData.data);
+        });
+      }
+      if (sc.turnComplete) liveFlushTurn();
+    }
+
+    function startBrowserVoiceConversation(switchToChatAfter) {
+      voiceConversationMode = true;
+      voiceRestartCount = 0;
+      if (switchToChatAfter && currentView !== 'chat') switchView('chat');
+      startMicListening(switchToChatAfter);
+    }
+
+    function toggleMicListening(switchToChatAfter) {
+      if (liveMode || liveStarting) {
+        stopLiveConversation(true);
+        showToast('已結束即時對談，正在整理摘要…');
+        return;
+      }
+      if (voiceConversationMode || isListeningMic) {
+        stopMicListening();
+        showToast('已結束語音對談');
+        return;
+      }
+      void startLiveConversation(switchToChatAfter);
     }
 
     window.addEventListener('pagehide', () => {

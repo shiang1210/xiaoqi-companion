@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>老師主控台｜二年級班級小夥伴</title>
+  <script>
+    // ===== 部署設定區（部署前請改這兩行，不要把密碼或密鑰寫在這裡）=====
+    const GAS_API_URL='https://script.google.com/macros/s/AKfycbz4ApWXdIvTMYpE1DKWHOr34HLR7u3cnpEUYnQP06s8tYEno1hbVFqyBxorogfxTfAS-Q/exec';
+    const KID_BASE_URL='https://shiang1210.github.io/xiaoqi-companion/kid.html';
+    const GOOGLE_CLIENT_ID='774610559221-ue2dih0aqvp9ct8dg0j8bqqe4vsjqrpn.apps.googleusercontent.com';
+  </script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="window.__xiaoqiTeacherGisLoaded && window.__xiaoqiTeacherGisLoaded()"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: #F6F8FB;
+      color: #1E293B;
+    }
+    .tab-btn-active {
+      background-color: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #qrPrintArea { display: none; }
+    @media print {
+      body > *:not(#qrPrintArea) { display: none !important; }
+      #qrPrintArea { display: block !important; }
+      .qr-print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .qr-print-card { border: 1.5px dashed #94a3b8; border-radius: 12px; padding: 18px; text-align: center; page-break-inside: avoid; }
+      .qr-print-card h3 { font-size: 26px; font-weight: 900; margin: 0 0 10px; }
+      .qr-print-card p { font-size: 11px; color: #64748b; margin: 10px 0 0; word-break: break-all; }
+      .qr-print-single { text-align: center; padding-top: 60px; }
+      .qr-print-single h3 { font-size: 40px; font-weight: 900; margin: 0 0 24px; }
+      .qr-print-single p { font-size: 14px; color: #64748b; margin-top: 18px; word-break: break-all; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- 老師登入畫面：登入成功並取得後端資料前，不顯示任何學生資料 -->
+  <section id="loginView" class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+    <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+      <div class="flex items-center gap-3">
+        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
+          <i data-lucide="lock-keyhole" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight text-slate-900">老師主控台</h1>
+          <p class="text-xs font-medium text-slate-500">請先登入，才能查看班級資料</p>
+        </div>
+      </div>
+
+      <div id="configWarning" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-relaxed text-amber-800"></div>
+      <div id="loginStatus" class="mt-5 hidden rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm font-bold text-indigo-700"></div>
+      <div id="loginError" class="mt-5 hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700" role="alert"></div>
+
+      <div class="mt-6">
+        <p class="mb-2 text-sm font-bold text-slate-700">用管理者 Google 帳號登入</p>
+        <div id="googleLoginButton" class="flex min-h-[44px] items-center justify-center"></div>
+      </div>
+
+      <p class="mt-5 text-xs leading-relaxed text-slate-500">
+        只有後端管理者白名單內的 Google 帳號能登入；白名單只存在 Apps Script 指令碼屬性，不在這個公開頁面裡。登入憑證只送後端驗證、不儲存；工作階段只保留在目前分頁。
+      </p>
+    </div>
+  </section>
+
+  <!-- 主畫面：預設隱藏，後端驗證成功後才顯示 -->
+  <div id="appView" class="hidden">
+    <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6">
+      <header class="flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
+            <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">老師主控台</h1>
+            <p class="text-xs font-medium text-slate-500 sm:text-sm">管理學生帳號（學校信箱）、小朋友連結與對話紀錄</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-slate-200/70 p-1" role="tablist">
+            <button type="button" data-tab="roster" class="tab-btn tab-btn-active inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-700 transition sm:text-sm">
+              <i data-lucide="link-2" class="h-4 w-4"></i>
+              <span>學生與連結設定</span>
+            </button>
+            <button type="button" data-tab="chats" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-600 transition sm:text-sm">
+              <i data-lucide="messages-square" class="h-4 w-4"></i>
+              <span>檢視對話紀錄</span>
+            </button>
+            <button type="button" data-tab="sheet" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-600 transition sm:text-sm">
+              <i data-lucide="table-2" class="h-4 w-4"></i>
+              <span>試算表預覽</span>
+            </button>
+          </div>
+          <span id="adminEmailLabel" class="hidden max-w-[220px] truncate rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 sm:inline-block"></span>
+          <button type="button" id="btnLogout" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:text-sm">
+            <i data-lucide="log-out" class="h-4 w-4"></i>
+            <span>登出／換帳號</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Summary KPI Strip -->
+      <section class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>班級學生人數</span>
+            <i data-lucide="users" class="h-4 w-4 text-indigo-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-slate-900" id="kpiTotalStudents">0</span>
+            <span class="text-xs font-semibold text-slate-400">位</span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>學生帳號已設定</span>
+            <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-emerald-700" id="kpiLinksReady">0</span>
+            <span class="text-xs font-semibold text-slate-400" id="kpiLinksReadyTotal">/ 0 位</span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>登入狀態</span>
+            <i data-lucide="shield-check" class="h-4 w-4 text-sky-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-sky-700" id="kpiLoginStatus">尚未登入</span>
+          </div>
+          <p class="mt-0.5 text-[11px] font-semibold text-slate-400" id="kpiSessionExpiry"></p>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+            <span>累積對話訊息</span>
+            <i data-lucide="message-circle" class="h-4 w-4 text-amber-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span class="text-2xl font-black text-amber-700" id="kpiTotalMessages">0</span>
+            <span class="text-xs font-semibold text-slate-400">則</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: ROSTER & LINK GENERATOR -->
+      <main id="panel-roster" class="fade-in mt-5 space-y-4">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label for="globalNickname" class="mb-1 block text-xs font-bold text-slate-600">班級小夥伴暱稱</label>
+                <div class="flex gap-2">
+                  <input id="globalNickname" type="text" maxlength="10" placeholder="例：小奇"
+                    class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none" />
+                  <button type="button" id="btnSaveNickname" class="shrink-0 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100">儲存</button>
+                </div>
+              </div>
+              <div>
+                <span class="mb-1 block text-xs font-bold text-slate-600">小朋友進入驗證方式</span>
+                <p class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800">Google 登入＋老師預設信箱</p>
+              </div>
+              <div>
+                <span class="mb-1 block text-xs font-bold text-slate-600">小朋友端網址</span>
+                <p id="kidUrlStatus" class="truncate rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800">尚未設定</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 lg:shrink-0">
+
+              <button type="button" id="btnCopyAllLinks" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                <i data-lucide="copy" class="h-4 w-4"></i>
+                <span>複製全部</span>
+              </button>
+              <button type="button" id="btnShowAllQr" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                <i data-lucide="qr-code" class="h-4 w-4"></i>
+                <span>呈現 QR Code</span>
+              </button>
+              <button type="button" id="btnPrintAllQr" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                <i data-lucide="printer" class="h-4 w-4"></i>
+                <span>列印 QR Code</span>
+              </button>
+              <button type="button" id="btnRefreshRoster" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
+                <i data-lucide="refresh-cw" class="h-4 w-4"></i>
+                <span>重新整理</span>
+              </button>
+            </div>
+          </div>
+          <p class="mt-3 text-xs leading-relaxed text-slate-500">請逐座號設定「學生帳號（學校信箱）」。Google 驗證後的信箱必須精確對應唯一座號才能使用；未設定的學校帳號也會被拒絕，不會自動開通。信箱是學生個人資料，請勿公開張貼。小朋友連結只含座號、不含 Token，連結本身不能登入。</p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2" id="studentCardsGrid"></div>
+      </main>
+
+      <!-- TAB 2: CONVERSATION VIEWER -->
+      <main id="panel-chats" class="fade-in mt-5 hidden">
+        <div class="grid min-h-[520px] grid-cols-1 gap-4 lg:grid-cols-12">
+          <aside class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm lg:col-span-4">
+            <div class="flex items-center justify-between border-b border-slate-100 px-2 pb-2.5">
+              <span class="text-xs font-black text-slate-700">選擇小朋友檢視對話</span>
+              <button type="button" id="btnRefreshChats" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-indigo-600 hover:bg-indigo-50">
+                <i data-lucide="refresh-cw" class="h-3 w-3"></i>
+                <span>重新整理</span>
+              </button>
+            </div>
+            <div class="scroll-thin mt-2 flex-1 space-y-1.5 overflow-y-auto" id="chatStudentList"></div>
+          </aside>
+
+          <section class="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm lg:col-span-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="text-base font-black text-slate-900" id="viewerStudentName">尚未選擇</h2>
+                  <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">Google 登入</span>
+                </div>
+                <p class="mt-0.5 text-xs text-slate-500" id="viewerStudentMeta"></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnCopyTranscript" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                  <i data-lucide="clipboard-copy" class="h-3.5 w-3.5"></i>
+                  <span>複製對話</span>
+                </button>
+                <button type="button" id="btnClearStudentChat" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100">
+                  <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                  <span>清空紀錄</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="scroll-thin max-h-[430px] flex-1 space-y-3 overflow-y-auto bg-slate-50/40 p-5" id="viewerMessages"></div>
+
+            <div class="flex items-center justify-between border-t border-slate-100 bg-white px-5 py-2.5 text-[11px] text-slate-500">
+              <span id="viewerStatsText">共 0 則對話</span>
+              <span>資料由學校後端提供，按「重新整理」取得最新紀錄</span>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- TAB 3: GOOGLE SHEET PREVIEW -->
+      <main id="panel-sheet" class="fade-in mt-5 hidden space-y-4">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 class="text-base font-black text-slate-900">試算表預覽</h2>
+              <p class="text-xs text-slate-500">後端資料總覽。學生帳號信箱是個人資料，請勿外流或公開分享；不顯示 Google sub 或舊 Token。</p>
+            </div>
+            <button type="button" id="btnExportCsv" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 sm:text-sm">
+              <i data-lucide="download" class="h-4 w-4"></i>
+              <span>下載 CSV 試算表</span>
+            </button>
+          </div>
+
+          <div class="scroll-thin overflow-x-auto rounded-xl border border-slate-200">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+              <thead class="bg-slate-50 font-bold text-slate-600">
+                <tr>
+                  <th class="whitespace-nowrap px-3 py-2.5">座號</th>
+                  <th class="whitespace-nowrap px-3 py-2.5">小朋友姓名</th>
+                  <th class="whitespace-nowrap px-3 py-2.5">主題</th>
+                  <th class="whitespace-nowrap px-3 py-2.5">學生帳號（學校信箱）</th>
+                  <th class="whitespace-nowrap px-3 py-2.5">Google 綁定</th>
+                  <th class="whitespace-nowrap px-3 py-2.5">小朋友連結（不含 Token）</th>
+                  <th class="whitespace-nowrap px-3 py-2.5 text-right">星星</th>
+                  <th class="whitespace-nowrap px-3 py-2.5 text-right">訊息數</th>
+                  <th class="whitespace-nowrap px-3 py-2.5">最後活動</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white" id="sheetTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 transition-all duration-200">
+    <div class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-lg">
+      <span id="toastText">已更新</span>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    const SESSION_STORAGE_KEY = 'xiaoqi_teacher_session';
+
+    // 清除舊版留在瀏覽器裡的學生資料，避免與後端資料混用。
+    try { localStorage.removeItem('grade2_class_shared_v1'); } catch (e) {}
+
+    const THEME_LABELS = {
+      sun: { label: '陽光', dot: 'bg-amber-400', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+      mint: { label: '薄荷', dot: 'bg-emerald-400', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      sky: { label: '晴空', dot: 'bg-sky-400', badge: 'bg-sky-50 text-sky-800 border-sky-200' },
+      berry: { label: '草莓', dot: 'bg-pink-400', badge: 'bg-pink-50 text-pink-800 border-pink-200' }
+    };
+
+    // 登入前與登出後一律為空，不預載任何學生資料。
+    let data = { nickname: '', students: [] };
+    let sessionToken = '';
+    let sessionExpiresAt = '';
+    let adminEmail = '';
+    let gisInitialized = false;
+    let loginInProgress = false;
+    let selectedSeat = null;
+    let toastTimer = null;
+    let sessionTimer = null;
+    let busy = false;
+
+    function isGasConfigured() {
+      return typeof GAS_API_URL === 'string'
+        && /^https:\/\//.test(GAS_API_URL.trim())
+        && GAS_API_URL.indexOf('請貼上') === -1;
+    }
+
+    function isKidConfigured() {
+      return typeof KID_BASE_URL === 'string'
+        && /^https:\/\//.test(KID_BASE_URL.trim())
+        && KID_BASE_URL.indexOf('請貼上') === -1;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function buildLink(stu) {
+      if (!isKidConfigured() || !stu) return '';
+      const base = KID_BASE_URL.trim();
+      const separator = base.indexOf('?') === -1 ? '?' : '&';
+      return base + separator + 'kid=' + encodeURIComponent(String(stu.seat));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(successMsg); } catch (e) { showToast('請手動選取複製'); }
+      document.body.removeChild(ta);
+    }
+
+    function parseExpiry(value) {
+      if (value == null || value === '') return NaN;
+      if (typeof value === 'number') return value;
+      return Date.parse(String(value));
+    }
+
+    function isSessionValid() {
+      if (!sessionToken) return false;
+      const expiry = parseExpiry(sessionExpiresAt);
+      return !isNaN(expiry) && expiry > Date.now();
+    }
+
+    function scheduleSessionExpiry() {
+      if (sessionTimer) { clearTimeout(sessionTimer); sessionTimer = null; }
+      const expiry = parseExpiry(sessionExpiresAt);
+      if (isNaN(expiry)) return;
+      const delay = expiry - Date.now();
+      if (delay <= 0) {
+        logout('登入已失效，請重新登入。');
+        return;
+      }
+      // setTimeout 上限約 24.8 天，超過時先排一段，醒來再重新檢查。
+      sessionTimer = setTimeout(() => {
+        if (!isSessionValid()) logout('登入已失效，請重新登入。');
+        else scheduleSessionExpiry();
+      }, Math.min(delay, 2147483647));
+    }
+
+    function saveSession(token, expiresAt, email) {
+      sessionToken = String(token || '');
+      sessionExpiresAt = expiresAt == null ? '' : String(expiresAt);
+      adminEmail = String(email || '');
+      try {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+          sessionToken: sessionToken,
+          expiresAt: sessionExpiresAt,
+          email: adminEmail
+        }));
+      } catch (e) {}
+      scheduleSessionExpiry();
+      renderAdminEmail();
+    }
+
+    function renderAdminEmail() {
+      const el = document.getElementById('adminEmailLabel');
+      if (el) el.textContent = adminEmail ? '管理者：' + adminEmail : '';
+    }
+
+    function clearSession() {
+      sessionToken = '';
+      sessionExpiresAt = '';
+      adminEmail = '';
+      renderAdminEmail();
+      if (sessionTimer) { clearTimeout(sessionTimer); sessionTimer = null; }
+      try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+    }
+
+    function resetStudentData() {
+      data = { nickname: '', students: [] };
+      selectedSeat = null;
+      document.getElementById('studentCardsGrid').innerHTML = '';
+      document.getElementById('chatStudentList').innerHTML = '';
+      document.getElementById('sheetTableBody').innerHTML = '';
+      document.getElementById('viewerMessages').innerHTML = '';
+      document.getElementById('viewerStudentName').textContent = '尚未選擇';
+      document.getElementById('viewerStudentMeta').textContent = '';
+      document.getElementById('viewerStatsText').textContent = '共 0 則對話';
+      document.getElementById('globalNickname').value = '';
+      renderKPIs();
+    }
+
+    function setLoginMessage(kind, msg) {
+      const status = document.getElementById('loginStatus');
+      const error = document.getElementById('loginError');
+      status.classList.add('hidden');
+      error.classList.add('hidden');
+      if (!msg) return;
+      const target = kind === 'error' ? error : status;
+      target.textContent = msg;
+      target.classList.remove('hidden');
+    }
+
+    function renderConfigWarning() {
+      const warning = document.getElementById('configWarning');
+      if (!isGasConfigured()) {
+        warning.textContent = '尚未設定後端網址：請管理者先在本檔案頂部的設定區填入 Apps Script 部署網址（結尾 /exec），完成前無法登入，也不會連線取得任何資料。';
+        warning.classList.remove('hidden');
+      } else if (!isKidConfigured()) {
+        warning.textContent = '提醒：小朋友端網址尚未設定，登入後可以查看資料，但暫時無法產生可用的小朋友連結。請管理者在本檔案頂部的設定區填入 kid.html 公開網址。';
+        warning.classList.remove('hidden');
+      } else {
+        warning.textContent = '';
+        warning.classList.add('hidden');
+      }
+    }
+
+    function showLoginView(message, isError) {
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      renderConfigWarning();
+      initGoogleLogin();
+      setLoginMessage(isError ? 'error' : 'status', message || '');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function showAppView() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      setLoginMessage('', '');
+      renderAll();
+    }
+
+    function logout(message) {
+      clearSession();
+      if (window.google && google.accounts && google.accounts.id) {
+        try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+      }
+      resetStudentData();
+      showLoginView(message || '已登出。', Boolean(message && message.indexOf('失效') !== -1));
+    }
+
+    function makeApiError(message, code) {
+      const err = new Error(message);
+      err.code = code || '';
+      return err;
+    }
+
+    // 所有後端呼叫一律 POST，JSON 放在 body；憑證與權杖不進網址。
+    async function apiCall(action, payload) {
+      if (!isGasConfigured()) {
+        throw makeApiError('尚未設定後端網址，無法連線。請管理者先完成檔案頂部的部署設定。', 'NOT_CONFIGURED');
+      }
+      const body = { action: action };
+      if (action !== 'teacherGoogleLogin') {
+        if (!isSessionValid()) {
+          logout('登入已失效，請重新登入。');
+          throw makeApiError('登入已失效，請重新登入。', 'UNAUTHORIZED');
+        }
+        body.sessionToken = sessionToken;
+      }
+      Object.assign(body, payload || {});
+
+      let response;
+      try {
+        response = await fetch(GAS_API_URL.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body),
+          referrerPolicy: 'no-referrer'
+        });
+      } catch (e) {
+        throw makeApiError('無法連線到學校後端，請確認網路與部署網址後再試一次。', 'NETWORK');
+      }
+
+      let result = null;
+      try {
+        result = JSON.parse(await response.text());
+      } catch (e) {
+        throw makeApiError('後端回應格式不正確，請確認 Apps Script 部署設定。', 'BAD_RESPONSE');
+      }
+
+      if (!result || result.ok !== true) {
+        const code = result && result.code ? String(result.code) : '';
+        if (code === 'UNAUTHORIZED' && action !== 'teacherGoogleLogin') {
+          logout('登入已失效，請重新登入。');
+          throw makeApiError('登入已失效，請重新登入。', 'UNAUTHORIZED');
+        }
+        const serverMsg = result && result.error ? String(result.error) : '';
+        throw makeApiError(serverMsg || '後端處理失敗，請稍後再試一次。', code);
+      }
+      return result;
+    }
+
+    function normalizeStudent(raw) {
+      const seat = parseInt(raw && raw.seat, 10);
+      const messages = Array.isArray(raw && raw.messages) ? raw.messages.map(m => ({
+        time: String((m && m.time) || ''),
+        role: String((m && m.role) || ''),
+        eventType: String((m && m.eventType) || ''),
+        text: String((m && m.text) || '')
+      })) : [];
+      const msgCount = Number(raw && raw.msgCount);
+      return {
+        seat: isNaN(seat) ? 0 : seat,
+        name: String((raw && raw.name) || ''),
+        theme: THEME_LABELS[raw && raw.theme] ? String(raw.theme) : 'sun',
+        stars: Number(raw && raw.stars) || 0,
+        googleEmail: String((raw && raw.googleEmail) || ''),
+        googleBound: Boolean(raw && raw.googleBound),
+        lastActive: String((raw && raw.lastActive) || ''),
+        msgCount: isFinite(msgCount) && msgCount >= 0 ? msgCount : messages.length,
+        messages: messages
+      };
+    }
+
+    function applyGetAll(result) {
+      data = {
+        nickname: String(result.nickname || ''),
+        students: (Array.isArray(result.students) ? result.students : [])
+          .map(normalizeStudent)
+          .filter(s => s.seat >= 1)
+          .sort((a, b) => a.seat - b.seat)
+      };
+      if (!data.students.some(s => s.seat === selectedSeat)) {
+        selectedSeat = data.students.length ? data.students[0].seat : null;
+      }
+    }
+
+    async function refreshData(successMsg) {
+      const result = await apiCall('getAll', {});
+      applyGetAll(result);
+      renderAll();
+      if (successMsg) showToast(successMsg);
+      return result;
+    }
+
+    function reportError(err, fallbackMsg) {
+      if (err && err.code === 'UNAUTHORIZED') return; // 已自動登出並提示
+      showToast((err && err.message) || fallbackMsg || '操作失敗，請稍後再試一次。');
+    }
+
+    function isGoogleConfigured() {
+      return typeof GOOGLE_CLIENT_ID === 'string' &&
+        /^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID.trim());
+    }
+
+    function initGoogleLogin() {
+      const host = document.getElementById('googleLoginButton');
+      if (!host) return;
+      if (!isGasConfigured() || !isGoogleConfigured()) {
+        host.innerHTML = '';
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.id) return;
+      if (!gisInitialized) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID.trim(),
+          callback: handleGoogleCredential,
+          auto_select: false,
+          cancel_on_tap_outside: true
+        });
+        gisInitialized = true;
+      }
+      host.innerHTML = '';
+      google.accounts.id.renderButton(host, {
+        type: 'standard', theme: 'outline', size: 'large',
+        text: 'signin_with', shape: 'pill', logo_alignment: 'left', locale: 'zh-TW'
+      });
+    }
+    window.__xiaoqiTeacherGisLoaded = initGoogleLogin;
+
+    async function handleGoogleCredential(response) {
+      let credential = response && typeof response.credential === 'string'
+        ? response.credential : '';
+      if (!credential || loginInProgress || busy) return;
+      loginInProgress = true;
+      busy = true;
+      setLoginMessage('status', '正在確認管理者帳號…');
+      try {
+        // credential 只送後端驗證，不儲存、不寫入任何 storage。
+        const result = await apiCall('teacherGoogleLogin', { credential: credential });
+        credential = '';
+        if (!result.sessionToken) {
+          throw makeApiError('後端未核發工作階段，請聯絡管理者檢查部署設定。', 'BAD_RESPONSE');
+        }
+        saveSession(result.sessionToken, result.expiresAt, result.email);
+        if (!isSessionValid()) {
+          clearSession();
+          throw makeApiError('工作階段效期不正確，請聯絡管理者檢查後端設定。', 'BAD_RESPONSE');
+        }
+        const all = await apiCall('getAll', {});
+        applyGetAll(all);
+        showAppView();
+        showToast('登入成功');
+      } catch (err) {
+        credential = '';
+        clearSession();
+        resetStudentData();
+        showLoginView((err && err.message) || '登入失敗，請確認使用管理者帳號。', true);
+      } finally {
+        loginInProgress = false;
+        busy = false;
+      }
+    }
+
+    async function restoreSession() {
+      renderConfigWarning();
+      if (!isGasConfigured()) {
+        clearSession();
+        showLoginView('', false);
+        return;
+      }
+      let saved = null;
+      try {
+        saved = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+      } catch (e) {
+        saved = null;
+      }
+      if (!saved || !saved.sessionToken) {
+        showLoginView('', false);
+        return;
+      }
+      sessionToken = String(saved.sessionToken);
+      sessionExpiresAt = saved.expiresAt == null ? '' : String(saved.expiresAt);
+      adminEmail = String(saved.email || '');
+      renderAdminEmail();
+      if (!isSessionValid()) {
+        clearSession();
+        showLoginView('登入已失效，請重新登入。', true);
+        return;
+      }
+      scheduleSessionExpiry();
+      showLoginView('正在確認登入狀態…', false);
+      try {
+        const all = await apiCall('getAll', {});
+        applyGetAll(all);
+        showAppView();
+      } catch (err) {
+        // UNAUTHORIZED 已由 apiCall 登出處理；其他錯誤也回登入畫面，不顯示學生資料。
+        if (!err || err.code !== 'UNAUTHORIZED') {
+          clearSession();
+          resetStudentData();
+          showLoginView('無法確認登入狀態，請重新登入。', true);
+        }
+      }
+    }
+
+    function renderKPIs() {
+      const linksReady = data.students.filter(s => Boolean(s.googleEmail)).length;
+      const totalMsgs = data.students.reduce((sum, s) => sum + (Number(s.msgCount) || 0), 0);
+      document.getElementById('kpiTotalStudents').textContent = String(data.students.length);
+      document.getElementById('kpiLinksReady').textContent = String(linksReady);
+      document.getElementById('kpiLinksReadyTotal').textContent = '/ ' + data.students.length + ' 位';
+      document.getElementById('kpiTotalMessages').textContent = String(totalMsgs);
+      const loggedIn = isSessionValid();
+      document.getElementById('kpiLoginStatus').textContent = loggedIn ? '已登入' : '尚未登入';
+      const expiry = parseExpiry(sessionExpiresAt);
+      document.getElementById('kpiSessionExpiry').textContent = loggedIn && !isNaN(expiry)
+        ? '工作階段至 ' + new Date(expiry).toLocaleString('zh-TW', { hour12: false })
+        : '';
+    }
+
+    function renderRoster() {
+      document.getElementById('globalNickname').value = data.nickname || '';
+      document.getElementById('kidUrlStatus').textContent = isKidConfigured()
+        ? KID_BASE_URL.trim()
+        : '尚未設定（無法產生可用連結）';
+
+      const grid = document.getElementById('studentCardsGrid');
+      if (!data.students.length) {
+        grid.innerHTML = '<div class="rounded-2xl border border-slate-200/80 bg-white p-6 text-center text-sm font-bold text-slate-500 md:col-span-2">後端目前沒有學生資料。</div>';
+        return;
+      }
+      grid.innerHTML = data.students.map(s => {
+        const themeInfo = THEME_LABELS[s.theme] || THEME_LABELS.sun;
+        const link = buildLink(s);
+        const seat = Number(s.seat) || 0;
+        const themeOptions = Object.keys(THEME_LABELS).map(key =>
+          '<option value="' + escapeHtml(key) + '"' + (s.theme === key ? ' selected' : '') + '>'
+          + escapeHtml(THEME_LABELS[key].label) + '</option>'
+        ).join('');
+        return `
+          <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex min-w-0 items-center gap-2">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-black text-white">${escapeHtml(seat)}</span>
+                <input type="text" data-field="name" data-seat="${escapeHtml(seat)}" value="${escapeHtml(s.name)}" maxlength="10" aria-label="${escapeHtml(seat)}號小朋友姓名"
+                  class="stu-name min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-black text-slate-900 hover:border-slate-200 focus:border-indigo-400 focus:bg-slate-50 focus:outline-none" />
+              </div>
+              <div class="flex shrink-0 items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${escapeHtml(themeInfo.badge)}">
+                  <span class="h-1.5 w-1.5 rounded-full ${escapeHtml(themeInfo.dot)}"></span>${escapeHtml(themeInfo.label)}
+                </span>
+                <span class="inline-flex items-center gap-0.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                  ★ ${escapeHtml(Number(s.stars) || 0)}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-[10px] font-bold text-slate-500">主題</label>
+              <select data-seat="${escapeHtml(seat)}" aria-label="${escapeHtml(seat)}號小朋友主題"
+                class="stu-theme w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none">
+                ${themeOptions}
+              </select>
+            </div>
+
+            <div class="rounded-xl border border-emerald-100 bg-emerald-50/50 p-2.5">
+              <div class="mb-1 flex items-center justify-between gap-2">
+                <label for="google-email-${escapeHtml(seat)}" class="text-[10px] font-bold text-emerald-800">學生帳號（學校信箱）</label>
+                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${s.googleBound ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.googleBound ? '已綁定 Google' : '尚未綁定'}</span>
+              </div>
+              <div class="flex gap-1.5">
+                <input id="google-email-${escapeHtml(seat)}" type="email" data-seat="${escapeHtml(seat)}" value="${escapeHtml(s.googleEmail || '')}" maxlength="254" placeholder="participant@hlc.edu.tw" autocomplete="off"
+                  aria-label="${escapeHtml(seat)}號學生帳號（學校信箱）"
+                  class="stu-google-email min-w-0 flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-none" />
+                <button type="button" data-save-email-seat="${escapeHtml(seat)}" class="save-email-btn shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">儲存</button>
+                <button type="button" data-reset-binding-seat="${escapeHtml(seat)}" class="reset-binding-btn shrink-0 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50" title="清除 Google 綁定並撤銷目前工作階段">重置綁定</button>
+              </div>
+              <p class="mt-1.5 text-[10px] leading-relaxed text-slate-500">${s.googleEmail ? '只有這個信箱登入後能使用此座號。更改信箱會清除綁定並讓舊登入失效。' : '尚未設定：這個座號目前不能登入使用，請先填入老師核准的學校信箱。'}</p>
+            </div>
+
+            <div class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5">
+              <div class="mb-1 flex items-center justify-between gap-2">
+                <span class="text-[10px] font-bold text-indigo-700">小朋友連結（不含 Token）</span>
+                <span class="flex shrink-0 gap-1"><button type="button" data-qr-seat="${escapeHtml(seat)}" class="show-qr-btn inline-flex items-center gap-0.5 rounded-md border border-indigo-300 bg-white px-2 py-0.5 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100">顯示 QR</button><button type="button" data-copy-seat="${escapeHtml(seat)}" class="copy-link-btn inline-flex items-center gap-0.5 rounded-md bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-indigo-700">複製連結</button></span>
+              </div>
+              ${link
+                ? '<p class="truncate font-mono text-[11px] text-slate-600" title="' + escapeHtml(link) + '">' + escapeHtml(link) + '</p>'
+                : '<p class="text-[11px] font-bold text-amber-700">尚未設定 kid.html 網址，無法產生可用連結。</p>'}
+            </div>
+
+            <div class="flex items-center justify-between pt-0.5 text-[11px]">
+              <span class="text-slate-500">訊息數 <strong class="text-slate-800">${escapeHtml(Number(s.msgCount) || 0)}</strong> 則・${escapeHtml(s.lastActive || '尚未開始')}</span>
+              <button type="button" data-view-seat="${escapeHtml(seat)}" class="view-chat-btn inline-flex items-center gap-0.5 font-bold text-indigo-600 hover:underline">
+                查看對話 <i data-lucide="chevron-right" class="h-3 w-3"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.stu-name').forEach(el => {
+        el.addEventListener('change', () => updateStudentName(Number(el.dataset.seat), el));
+      });
+      grid.querySelectorAll('.stu-theme').forEach(el => {
+        el.addEventListener('change', () => updateStudentTheme(Number(el.dataset.seat), el));
+      });
+      grid.querySelectorAll('.save-email-btn').forEach(btn => {
+        btn.addEventListener('click', () => saveStudentGoogleEmail(Number(btn.dataset.saveEmailSeat), btn));
+      });
+      grid.querySelectorAll('.reset-binding-btn').forEach(btn => {
+        btn.addEventListener('click', () => resetStudentGoogleBinding(Number(btn.dataset.resetBindingSeat)));
+      });
+      grid.querySelectorAll('.copy-link-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyStudentLink(Number(btn.dataset.copySeat)));
+      });
+      grid.querySelectorAll('.show-qr-btn').forEach(btn => {
+        btn.addEventListener('click', () => showQrModal(Number(btn.dataset.qrSeat)));
+      });
+      grid.querySelectorAll('.view-chat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedSeat = Number(btn.dataset.viewSeat);
+          switchTab('chats');
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function findStudent(seat) {
+      return data.students.find(s => s.seat === seat) || null;
+    }
+
+    function renderChatViewer() {
+      const list = document.getElementById('chatStudentList');
+      list.innerHTML = data.students.map(s => {
+        const active = s.seat === selectedSeat;
+        const count = Number(s.msgCount) || 0;
+        const msgs = Array.isArray(s.messages) ? s.messages : [];
+        const lastMsg = msgs.length ? msgs[msgs.length - 1].text : '尚無對話紀錄';
+        return `
+          <button type="button" data-select-seat="${escapeHtml(s.seat)}" class="select-chat-btn w-full rounded-xl border p-2.5 text-left transition ${active ? 'border-indigo-400 bg-indigo-50/70 shadow-sm' : 'border-transparent hover:bg-slate-50'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate text-sm font-black text-slate-900">${escapeHtml(s.seat)}號 ${escapeHtml(s.name)}</span>
+              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${count > 0 ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-400'}">${escapeHtml(count)} 則</span>
+            </div>
+            <p class="mt-0.5 truncate text-[11px] text-slate-500">${escapeHtml(lastMsg)}</p>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.select-chat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedSeat = Number(btn.dataset.selectSeat);
+          renderChatViewer();
+        });
+      });
+
+      const stu = findStudent(selectedSeat) || data.students[0] || null;
+      if (!stu) {
+        document.getElementById('viewerStudentName').textContent = '尚未選擇';
+        document.getElementById('viewerStudentMeta').textContent = '';
+        document.getElementById('viewerStatsText').textContent = '共 0 則對話';
+        document.getElementById('viewerMessages').innerHTML = '';
+        return;
+      }
+      selectedSeat = stu.seat;
+      const msgs = Array.isArray(stu.messages) ? stu.messages : [];
+      document.getElementById('viewerStudentName').textContent = stu.seat + '號 ' + stu.name;
+      document.getElementById('viewerStudentMeta').textContent =
+        '座號 ' + stu.seat + '・星星 ' + (Number(stu.stars) || 0) + ' 顆・' + (stu.lastActive || '尚未開始');
+      document.getElementById('viewerStatsText').textContent = '共 ' + msgs.length + ' 則對話';
+
+      const box = document.getElementById('viewerMessages');
+      if (!msgs.length) {
+        box.innerHTML = `
+          <div class="flex h-64 flex-col items-center justify-center text-center text-slate-400">
+            <i data-lucide="message-square-dashed" class="mb-2 h-10 w-10 opacity-50"></i>
+            <p class="text-sm font-bold text-slate-500">這位小朋友還沒有對話紀錄</p>
+            <p class="mt-1 text-xs">小朋友用學生帳號登入聊天後，按「重新整理」即可看到最新紀錄</p>
+          </div>
+        `;
+      } else {
+        box.innerHTML = msgs.map(m => {
+          const eventLabel = m.eventType
+            ? '<span class="mb-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">' + escapeHtml(m.eventType) + '</span><br />'
+            : '';
+          if (m.role === 'kid') {
+            return `
+              <div class="flex justify-end">
+                <div class="max-w-[78%]">
+                  <div class="rounded-2xl rounded-tr-sm bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm">${eventLabel}${escapeHtml(m.text)}</div>
+                  <p class="mt-0.5 text-right text-[10px] text-slate-400">${escapeHtml(stu.name)}・${escapeHtml(m.time || '')}</p>
+                </div>
+              </div>
+            `;
+          }
+          if (m.role === 'ai') {
+            return `
+              <div class="flex justify-start">
+                <div class="max-w-[78%]">
+                  <div class="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 shadow-sm">${eventLabel}${escapeHtml(m.text)}</div>
+                  <p class="mt-0.5 text-[10px] text-slate-400">${escapeHtml(data.nickname || '小夥伴')}・${escapeHtml(m.time || '')}</p>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex justify-center">
+              <div class="max-w-[85%] rounded-full bg-slate-100 px-3 py-1 text-center text-[11px] font-medium text-slate-500">${eventLabel}${escapeHtml(m.text)}${m.time ? '・' + escapeHtml(m.time) : ''}</div>
+            </div>
+          `;
+        }).join('');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSheetTable() {
+      const tbody = document.getElementById('sheetTableBody');
+      tbody.innerHTML = data.students.map(s => {
+        const themeInfo = THEME_LABELS[s.theme] || THEME_LABELS.sun;
+        const link = buildLink(s);
+        return `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-3 py-2.5 font-bold text-slate-500">${escapeHtml(s.seat)}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 font-bold text-slate-900">${escapeHtml(s.name)}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 text-slate-600">${escapeHtml(themeInfo.label)}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-slate-700">${escapeHtml(s.googleEmail || '尚未設定')}</td>
+            <td class="whitespace-nowrap px-3 py-2.5"><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${s.googleBound ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.googleBound ? '已綁定' : '尚未綁定'}</span></td>
+            <td class="max-w-[260px] truncate px-3 py-2.5 font-mono text-[11px] text-indigo-700" title="${escapeHtml(link)}">${escapeHtml(link || '尚未設定 kid.html 網址')}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-amber-700">${escapeHtml(Number(s.stars) || 0)}</td>
+            <td class="px-3 py-2.5 text-right font-bold text-slate-700">${escapeHtml(Number(s.msgCount) || 0)}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 text-slate-600">${escapeHtml(s.lastActive || '尚未開始')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      if (!isSessionValid()) return;
+      renderKPIs();
+      renderRoster();
+      renderChatViewer();
+      renderSheetTable();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tabName) {
+      if (!isSessionValid()) return;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('tab-btn-active', btn.dataset.tab === tabName);
+      });
+      ['roster', 'chats', 'sheet'].forEach(t => {
+        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      if (tabName === 'roster') renderRoster();
+      if (tabName === 'chats') renderChatViewer();
+      if (tabName === 'sheet') renderSheetTable();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function updateStudentName(seat, inputEl) {
+      const stu = findStudent(seat);
+      if (!stu || busy) return;
+      const name = inputEl.value.trim();
+      if (!name) {
+        inputEl.value = stu.name;
+        showToast('姓名不能空白，已還原。');
+        return;
+      }
+      if (name === stu.name) return;
+      busy = true;
+      inputEl.disabled = true;
+      try {
+        await apiCall('updateStudent', { kid: seat, name: name });
+        stu.name = name;
+        renderAll();
+        showToast('已儲存「' + name + '」');
+      } catch (err) {
+        inputEl.value = stu.name;
+        reportError(err, '姓名儲存失敗。');
+      } finally {
+        busy = false;
+        inputEl.disabled = false;
+      }
+    }
+
+    async function updateStudentTheme(seat, selectEl) {
+      const stu = findStudent(seat);
+      if (!stu || busy) return;
+      const theme = selectEl.value;
+      if (!THEME_LABELS[theme] || theme === stu.theme) return;
+      const previous = stu.theme;
+      busy = true;
+      selectEl.disabled = true;
+      try {
+        await apiCall('updateStudent', { kid: seat, theme: theme });
+        stu.theme = theme;
+        renderAll();
+        showToast('已更新「' + stu.name + '」的主題');
+      } catch (err) {
+        selectEl.value = previous;
+        reportError(err, '主題儲存失敗。');
+      } finally {
+        busy = false;
+        selectEl.disabled = false;
+      }
+    }
+
+    async function saveNickname() {
+      if (busy) return;
+      const input = document.getElementById('globalNickname');
+      const nickname = input.value.trim();
+      if (!nickname) {
+        input.value = data.nickname || '';
+        showToast('暱稱不能空白，已還原。');
+        return;
+      }
+      if (nickname === data.nickname) {
+        showToast('暱稱沒有變更。');
+        return;
+      }
+      busy = true;
+      const btn = document.getElementById('btnSaveNickname');
+      btn.disabled = true;
+      try {
+        await apiCall('updateSettings', { nickname: nickname });
+        data.nickname = nickname;
+        renderAll();
+        showToast('已更新小夥伴暱稱');
+      } catch (err) {
+        input.value = data.nickname || '';
+        reportError(err, '暱稱儲存失敗。');
+      } finally {
+        busy = false;
+        btn.disabled = false;
+      }
+    }
+
+    function copyStudentLink(seat) {
+      const stu = findStudent(seat);
+      if (!stu) return;
+      if (!isKidConfigured()) {
+        showToast('尚未設定 kid.html 網址，無法產生可用連結。請管理者先完成檔案頂部的部署設定。');
+        return;
+      }
+      copyText(buildLink(stu), '已複製「' + stu.name + '」的小朋友連結（登入仍須學生帳號）');
+    }
+
+    async function saveStudentGoogleEmail(seat, btn) {
+      const stu = findStudent(seat);
+      if (!stu || busy) return;
+      const input = document.getElementById('google-email-' + seat);
+      const email = input ? input.value.trim().toLowerCase() : '';
+      if (email === String(stu.googleEmail || '').toLowerCase()) {
+        showToast('學生帳號沒有變更。');
+        return;
+      }
+      const confirmed = window.confirm(
+        '確定要把「' + stu.seat + '號 ' + stu.name + '」的學生帳號（學校信箱）' +
+        (email ? '設定為 ' + email : '清空') + '嗎？\n\n' +
+        '更改後會清除原 Google 綁定，並讓目前登入立即失效；' +
+        '只有新設定的信箱下次登入才能使用這個座號。'
+      );
+      if (!confirmed) {
+        if (input) input.value = stu.googleEmail || '';
+        return;
+      }
+      busy = true;
+      if (btn) btn.disabled = true;
+      try {
+        const result = await apiCall('updateStudentGoogleEmail', { kid: seat, googleEmail: email });
+        stu.googleEmail = String(result.googleEmail || '');
+        stu.googleBound = Boolean(result.googleBound);
+        renderAll();
+        showToast(email ? '已設定「' + stu.name + '」的學生帳號' : '已清空「' + stu.name + '」的學生帳號');
+      } catch (err) {
+        if (input) input.value = stu.googleEmail || '';
+        reportError(err, '學生帳號儲存失敗。');
+      } finally {
+        busy = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function resetStudentGoogleBinding(seat) {
+      const stu = findStudent(seat);
+      if (!stu || busy) return;
+      const confirmed = window.confirm(
+        '確定要重置「' + stu.seat + '號 ' + stu.name + '」的 Google 綁定嗎？\n\n' +
+        '目前登入會立即失效。下次仍須用老師設定的學生帳號（學校信箱）登入，成功後才重新綁定。'
+      );
+      if (!confirmed) return;
+      busy = true;
+      try {
+        await apiCall('resetStudentGoogleBinding', { kid: seat });
+        stu.googleBound = false;
+        renderAll();
+        showToast('已重置「' + stu.name + '」的 Google 綁定');
+      } catch (err) {
+        reportError(err, '重置 Google 綁定失敗。');
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function clearStudentChat() {
+      const stu = findStudent(selectedSeat);
+      if (!stu || busy) return;
+      const confirmed = window.confirm(
+        '確定要清空「' + stu.seat + '號 ' + stu.name + '」的全部對話紀錄嗎？\n\n清空後無法復原。'
+      );
+      if (!confirmed) return;
+      const typed = window.prompt('再次確認：請輸入座號「' + stu.seat + '」，才會清空這位小朋友的對話紀錄。');
+      if (String(typed == null ? '' : typed).trim() !== String(stu.seat)) {
+        showToast('座號不符，已取消清空紀錄。');
+        return;
+      }
+      busy = true;
+      const btn = document.getElementById('btnClearStudentChat');
+      btn.disabled = true;
+      try {
+        await apiCall('clearStudentChat', { kid: stu.seat });
+        await refreshData('');
+        showToast('已清空「' + stu.name + '」的對話紀錄');
+      } catch (err) {
+        reportError(err, '清空紀錄失敗。');
+      } finally {
+        busy = false;
+        btn.disabled = false;
+      }
+    }
+
+    function csvCell(value) {
+      let text = String(value == null ? '' : value);
+      // 防止試算表把開頭的 = + - @ 當成公式執行。
+      if (/^\s*[=+\-@]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+
+    function exportCsv() {
+      if (!data.students.length) {
+        showToast('目前沒有可匯出的學生資料。');
+        return;
+      }
+      const confirmed = window.confirm(
+        '匯出的 CSV 含有每位小朋友的學生帳號（學校信箱），屬於學生個人資料。\n\n'
+        + 'CSV 不含 Google sub 或舊 Token。請妥善保管，不要公開分享、不要傳到公開群組。確定要下載嗎？'
+        + (isKidConfigured() ? '' : '\n\n提醒：kid.html 網址尚未設定，連結欄將無法使用。')
+      );
+      if (!confirmed) return;
+      const headers = ['座號', '小朋友姓名', '主題', '學生帳號（學校信箱）', 'Google綁定狀態', '小朋友連結', '星星數', '對話訊息數', '最後活動'];
+      const rows = data.students.map(s => [
+        s.seat,
+        s.name,
+        (THEME_LABELS[s.theme] || THEME_LABELS.sun).label,
+        s.googleEmail || '',
+        s.googleBound ? '已綁定' : '尚未綁定',
+        buildLink(s),
+        Number(s.stars) || 0,
+        Number(s.msgCount) || 0,
+        s.lastActive || ''
+      ]);
+      const csv = '\uFEFF' + [headers].concat(rows)
+        .map(row => row.map(csvCell).join(','))
+        .join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '二年級小朋友_學生帳號與連結總表.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 CSV，請妥善保管，勿外流');
+    }
+
+    async function refreshWithToast() {
+      if (busy) return;
+      busy = true;
+      try {
+        await refreshData('已取得最新資料');
+      } catch (err) {
+        reportError(err, '重新整理失敗。');
+      } finally {
+        busy = false;
+      }
+    }
+
+
+    // QR Code 矩陣（對應 KID_BASE_URL 的 ?kid=座號連結；若更改小朋友端網址須重新產生）
+    const QR_MATRICES = {"1": ["111111100010101011011001001111111", "100000100011100110001010101000001", "101110101000000010000101001011101", "101110101011000001010001101011101", "101110101110110100111101001011101", "100000101011100110000010001000001", "111111101010101010101010101111111", "000000001111000100101111000000000", "101111100110011101000001101111100", "111001001011010001111011001101111", "011100110011011110001010011010110", "100110010011010010111110110011111", "011111100111101011101010110111011", "110100010000100001011101011000111", "000110100111111110100100011011110", "101010011101111110100110111011100", "111000111011010001010001110110001", "110111011001010011011011011101101", "011110110010100111000000000110110", "111101001010111100011110100111110", "000110100110011011010011110111000", "101001010010101000111101001000001", "100000101000110100000000100011110", "100100010100011110011101011100100", "101111111110010101010001111110011", "000000001011011011110010100010101", "111111100000101101100101101010110", "100000101110101010000111100011110", "101110101011101001000010111111001", "101110101011010010110100110011011", "101110101000101111100100001101100", "100000100000001100101110000011100", "111111101010101001101001110100010"], "2": ["111111101010101011011001001111111", "100000101110001011100111001000001", "101110100110110100110011101011101", "101110101101100001010001101011101", "101110100000011001010000101011101", "100000100101010010110100101000001", "111111101010101010101010101111111", "000000001011001101000010100000000", "101101110001101011110111001001011", "011011001011010001111011001101111", "000011111000110011100111110111011", "010010000101100100001000000101001", "101001100011001011101010110111011", "010001001100101100110000110101010", "110000110001101000010010101101000", "100010010100011110100110111011100", "011101110110111100111100011011100", "100011001011100101101101101011011", "011100110110100111000000000110110", "000000000101001001110011001010011", "100110110010011101100101000001110", "111000011001101000111101001000001", "000101111101011001101101001110011", "011110001011101000101011101010010", "101111111111010101010001111110011", "000000001010100110011111100011000", "111111101000011011010011101010000", "100000101110110010000111100011110", "101110100100000100101111111110100", "101110101110000100000010000101101", "101110101001001111100100001101100", "100000100101100001000011101110001", "111111101100011111011111000010100"], "3": ["111111100101110000000010001111111", "100000101001100010001110101000001", "101110101010000010000101001011101", "101110101101101111011111101011101", "101110100100110100111101001011101", "100000100110100010000110001000001", "111111101010101010101010101111111", "000000001011100100101011000000000", "100000101110011101000001111001110", "110101000001011111110101000011110", "001101110111011110001010011010110", "000000010101010110111010110111111", "110101111010110000110001101100000", "101000011111100101011001011100111", "000110111110011110100100011011110", "100000001011010000101000110101101", "110000111011010001010001110110001", "010001011101000111011111011001101", "110100101101100100011011011101101", "111001001010111000011010100011110", "110100100100000011010011110111000", "101011011111101110110011000110000", "101000111000110100000000100011110", "100100001000111010011001011000100", "110100100100001110001010111111000", "000000001111011111110110100010101", "111111100010101101100101101010110", "100000100100111100001001100011111", "101110100001111001000010111111001", "101110100101111110110000110111011", "101110100011010100111111010110111", "100000100100001000101010000111100", "111111101010101001101001110100010"], "4": ["111111100010101011011001001111111", "100000100011100110001010101000001", "101110101100000010000101001011101", "101110101011000001010001101011101", "101110101100110100111101001011101", "100000101010000100000010001000001", "111111101010101010101010101111111", "000000001110000110101111000000000", "101111100110011101000001101111100", "111011001111010001111011001101111", "111111110111011110001010011010110", "110110010011010010111110110011111", "101101100001001011101010110111011", "100101001000100001011101011000111", "001010100110011110100100011011110", "100110010101111110100110111011100", "110000101010010001010001110110001", "010101011101010011011011011101101", "111101110000110111000000000110110", "111110001010101100011110100111110", "100010100010000011010011110111000", "100001011010101000111101001000001", "101100101001010100000000100011110", "101100001101111110011101011100100", "100111101111010101010001111110011", "000000001011001011110010100010101", "111111100100111101100101101010110", "100000101100100010000111100011110", "101110101111100001000010111111001", "101110101010011010110100110011011", "101110101000101111100100001101100", "100000100001001100101110000011100", "111111101010101001101001110100010"], "5": ["111111100101110000000010001111111", "100000101001100010001110101000001", "101110101110000010000101001011101", "101110101011001111011111101011101", "101110100101110100111101001011101", "100000100111000010000110001000001", "111111101010101010101010101111111", "000000001011000010101011000000000", "100000101111011101000001111001110", "010101000101011111110101000011110", "011100110101011110001010011010110", "010010010101010110111010110111111", "110001111000110000110001101100000", "110001010110000101011001011100111", "001010111111011110100100011011110", "100100001010110000101000110101101", "110000101010010001010001110110001", "010001011101000111011111011001101", "010101101011110100011011011101101", "101010001000110000011010100011110", "000110100010101011010011110111000", "110010011100101110110011000110000", "101100100001010100000000100011110", "100000011000011010011001011000100", "111100110100001110001010111111000", "000000001011011111110110100010101", "111111100000111101100101101010110", "100000100110101100001001100011111", "101110100111110001000010111111001", "101110100111010110110000110111011", "101110100010110100111111010110111", "100000100101001000101010000111100", "111111101010101001101001110100010"], "6": ["111111100101110000000010001111111", "100000101001100010001110101000001", "101110101110000010000101001011101", "101110101101101111011111101011101", "101110100110110100111101001011101", "100000100111000000000110001000001", "111111101010101010101010101111111", "000000001010100110101011000000000", "100000101110011101000001111001110", "110111000101011111110101000011110", "101110110011011110001010011010110", "010000010101010110111010110111111", "000111111100010000110001101100000", "111001000111100101011001011100111", "001010111111111110100100011011110", "101100000011010000101000110101101", "111000101010010001010001110110001", "110011011001000111011111011001101", "010111101111110100011011011101101", "111010001010101000011010100011110", "010000100000011011010011110111000", "100011010111101110110011000110000", "100100111001010100000000100011110", "101100010001011010011001011000100", "111100110101001110001010111111000", "000000001111001111110110100010101", "111111100110111101100101101010110", "100000100110110100001001100011111", "101110100101110001000010111111001", "101110100100110110110000110111011", "101110100011010100111111010110111", "100000100101001000101010000111100", "111111101010101001101001110100010"], "7": ["111111101010101011011001001111111", "100000101110001011100111001000001", "101110100010110100110011101011101", "101110101101100001010001101011101", "101110100010011001010000101011101", "100000100100110000110100101000001", "111111101010101010101010101111111", "000000001010001111000010100000000", "101101110001101011110111001001011", "011001001111010001111011001101111", "100000111100110011100111110111011", "000010000101100100001000000101001", "011011100101101011101010110111011", "000000010100101100110000110101010", "111100110000001000010010101101000", "101110011100011110100110111011100", "010101100111111100111100011011100", "000001001111100101101101101011011", "111111110100110111000000000110110", "000011000101011001110011001010011", "000010110110000101100101000001110", "110000010001101000111101001000001", "001001111100111001101101001110011", "010110010010001000101011101010010", "100111101110010101010001111110011", "000000001010110110011111100011000", "111111101100001011010011101010000", "100000101100111010000111100011110", "101110100000001100101111111110100", "101110101111001100000010000101101", "101110101001001111100100001101100", "100000100100100001000011101110001", "111111101100011111011111000010100"], "8": ["111111100001110000000010001111111", "100000101111100010001110101000001", "101110101010000010000101001011101", "101110101111101111011111101011101", "101110100101110100111101001011101", "100000100111000000000110001000001", "111111101010101010101010101111111", "000000001011000000101011000000000", "100000101111011001000001111001110", "010111000101011111110101000011110", "011111110111011110001010011010110", "000011010101010110111010110111111", "000100110000110000110001101100000", "111101000110100101011001011100111", "001110101110011110100100011011110", "100000011011010000101000110101101", "111000101011010001010001110110001", "010011011101010111011111011001101", "010100101101110100011011011101101", "011011001010111000011010100011110", "010101101100000011010011110111000", "101111011101000110110011000110000", "100000111001110100000000100011110", "100000010000111010011001011000100", "110100110101001110001010111111000", "000000001011001111110110100010101", "111111100000110101100101101010110", "100000100000110100001001100011111", "101110100011110001000010111111001", "101110100100011110110000110111011", "101110100010010100111111010110111", "100000100100101000101010000111100", "111111101010101001101001110100010"]};
+    let qrModalSeat = 0; // 0 = 全部座號
+
+    function qrSvg(seat, size) {
+      const rows = QR_MATRICES[String(seat)];
+      if (!rows) return '';
+      const n = rows.length;
+      const quiet = 2;
+      const total = n + quiet * 2;
+      let path = '';
+      rows.forEach((row, r) => {
+        for (let c = 0; c < n; c++) {
+          if (row[c] === '1') path += 'M' + (c + quiet) + ' ' + (r + quiet) + 'h1v1h-1z';
+        }
+      });
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size +
+        '" viewBox="0 0 ' + total + ' ' + total + '" role="img" aria-label="' + seat + '號 QR Code">' +
+        '<rect width="' + total + '" height="' + total + '" fill="#ffffff"/>' +
+        '<path d="' + path + '" fill="#000000"/></svg>';
+    }
+
+    function qrCardHtml(stu, size, forPrint) {
+      const link = buildLink(stu);
+      if (forPrint) {
+        return '<div class="qr-print-card"><h3>' + escapeHtml(stu.seat) + ' 號（S0' + escapeHtml(stu.seat) + '）</h3>' +
+          qrSvg(stu.seat, size) + '<p>' + escapeHtml(link) + '</p></div>';
+      }
+      return '<div class="rounded-2xl border border-slate-200 bg-white p-4 text-center">' +
+        '<p class="mb-2 text-base font-black text-slate-900">' + escapeHtml(stu.seat) + ' 號（S0' + escapeHtml(stu.seat) + '）</p>' +
+        '<div class="flex justify-center">' + qrSvg(stu.seat, size) + '</div>' +
+        '<p class="mt-2 break-all font-mono text-[10px] text-slate-500">' + escapeHtml(link) + '</p></div>';
+    }
+
+    function showQrModal(seat) {
+      if (!isKidConfigured()) {
+        showToast('尚未設定 kid.html 網址，無法產生 QR Code。');
+        return;
+      }
+      qrModalSeat = seat || 0;
+      const modal = document.getElementById('qrModal');
+      const title = document.getElementById('qrModalTitle');
+      const body = document.getElementById('qrModalBody');
+      if (qrModalSeat) {
+        const stu = findStudent(qrModalSeat);
+        if (!stu) return;
+        title.textContent = stu.seat + ' 號 QR Code（投影呈現）';
+        body.innerHTML = '<div class="mx-auto max-w-sm">' + qrCardHtml(stu, 320, false) + '</div>';
+      } else {
+        title.textContent = '全部座號 QR Code';
+        body.innerHTML = '<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">' +
+          data.students.map(s => qrCardHtml(s, 150, false)).join('') + '</div>';
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function hideQrModal() {
+      const modal = document.getElementById('qrModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function printQr(seat) {
+      if (!isKidConfigured()) {
+        showToast('尚未設定 kid.html 網址，無法產生 QR Code。');
+        return;
+      }
+      const area = document.getElementById('qrPrintArea');
+      if (seat) {
+        const stu = findStudent(seat);
+        if (!stu) return;
+        area.innerHTML = '<div class="qr-print-single"><h3>' + escapeHtml(stu.seat) + ' 號（S0' + escapeHtml(stu.seat) + '）</h3>' +
+          qrSvg(stu.seat, 420) + '<p>' + escapeHtml(buildLink(stu)) + '</p>' +
+          '<p>掃描後用老師預先設定的 Google 帳號登入</p></div>';
+      } else {
+        area.innerHTML = '<h2 style="text-align:center;font-size:28px;font-weight:900;margin:0 0 6px">小奇小夥伴 — 測試學生登入 QR Code</h2>' +
+          '<p style="text-align:center;font-size:14px;color:#475569;margin:0 0 18px">掃描自己座號的 QR Code，再用老師預先設定的 Google 帳號登入</p>' +
+          '<div class="qr-print-grid">' + data.students.map(s => qrCardHtml(s, 230, true)).join('') + '</div>';
+      }
+      window.print();
+    }
+
+    function bindEvents() {
+      document.getElementById('btnLogout').addEventListener('click', () => logout('已登出。'));
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('btnSaveNickname').addEventListener('click', saveNickname);
+      document.getElementById('globalNickname').addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); saveNickname(); }
+      });
+      document.getElementById('btnRefreshRoster').addEventListener('click', refreshWithToast);
+      document.getElementById('btnRefreshChats').addEventListener('click', refreshWithToast);
+
+      document.getElementById('btnCopyAllLinks').addEventListener('click', () => {
+        if (!isKidConfigured()) {
+          showToast('尚未設定 kid.html 網址，無法產生可用連結。請管理者先完成檔案頂部的部署設定。');
+          return;
+        }
+        const lines = data.students
+          .map(s => s.seat + '. ' + s.name + '：' + buildLink(s));
+        copyText(lines.join('\n'), '已複製全部小朋友連結（登入仍須學生帳號）');
+      });
+
+      document.getElementById('btnShowAllQr').addEventListener('click', () => showQrModal(0));
+      document.getElementById('btnPrintAllQr').addEventListener('click', () => printQr(0));
+      document.getElementById('btnQrModalClose').addEventListener('click', hideQrModal);
+      document.getElementById('btnQrModalPrint').addEventListener('click', () => printQr(qrModalSeat));
+      document.getElementById('qrModal').addEventListener('click', e => {
+        if (e.target.id === 'qrModal') hideQrModal();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') hideQrModal();
+      });
+
+      document.getElementById('btnCopyTranscript').addEventListener('click', () => {
+        const stu = findStudent(selectedSeat);
+        if (!stu) return;
+        const msgs = Array.isArray(stu.messages) ? stu.messages : [];
+        const text = msgs.map(m =>
+          '[' + (m.time || '') + '] ' + (m.role === 'kid' ? stu.name : (data.nickname || '小夥伴')) + '：' + m.text
+        ).join('\n');
+        copyText(text || '尚無對話紀錄', '已複製對話紀錄');
+      });
+
+      document.getElementById('btnClearStudentChat').addEventListener('click', clearStudentChat);
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+    }
+
+    bindEvents();
+    resetStudentData();
+    restoreSession();
+    if (window.lucide) lucide.createIcons();
+  </script>
+
+  <!-- QR Code 呈現視窗：只含座號連結，不含 Token，掃描後仍須學生帳號登入 -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-5 shadow-xl sm:p-7">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <h2 id="qrModalTitle" class="text-lg font-black text-slate-900">QR Code</h2>
+        <div class="flex shrink-0 gap-2">
+          <button type="button" id="btnQrModalPrint" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-bold text-white hover:bg-indigo-700">列印</button>
+          <button type="button" id="btnQrModalClose" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">關閉</button>
+        </div>
+      </div>
+      <div id="qrModalBody"></div>
+      <p class="mt-4 text-center text-xs leading-relaxed text-slate-500">掃描後開啟小朋友端，仍須用老師預先設定在該座號的 Google 帳號登入。QR Code 只含座號，不含密碼或 Token。</p>
+    </div>
+  </div>
+  <div id="qrPrintArea"></div>
+</body>
+</html>
