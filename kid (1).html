@@ -1,0 +1,2070 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小朋友端畫面｜小奇班級小夥伴</title>
+  <meta name="referrer" content="no-referrer" />
+  <script>
+    // ===== 老師部署設定（請在這裡貼上網址）=====
+    // GAS_API_URL：Apps Script Web App 部署網址，結尾必須是 /exec。
+    // KID_BASE_URL：kid.html 公開網址；連結只含 ?kid=座號，不含 Token，座號不構成驗證。
+    // GOOGLE_CLIENT_ID：OAuth 網頁應用程式 Client ID，必須與後端選單設定完全相同（不是祕密）。
+    // 下面是明顯佔位符，未改成正式設定前，頁面會顯示「尚未完成設定」，不會假裝已連雲端。
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbz4ApWXdIvTMYpE1DKWHOr34HLR7u3cnpEUYnQP06s8tYEno1hbVFqyBxorogfxTfAS-Q/exec';
+    const KID_BASE_URL = 'https://shiang1210.github.io/xiaoqi-companion/kid.html';
+    const GOOGLE_CLIENT_ID = '774610559221-ue2dih0aqvp9ct8dg0j8bqqe4vsjqrpn.apps.googleusercontent.com';
+  </script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="window.__xiaoqiGisLoaded && window.__xiaoqiGisLoaded()"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-top: #FFFDF7;
+      --bg-bottom: #FFF3E0;
+      --hero-from: #FFF8EB;
+      --hero-mid: #FFFFFF;
+      --hero-to: #F0FDF9;
+      --hero-border: #FDE68A;
+      --accent: #F59E0B;
+      --accent-dark: #D97706;
+      --accent-soft: #FEF3C7;
+      --accent-text: #92400E;
+      --buddy-glow: #FEF3C7;
+      --buddy-face: #FDE68A;
+      --buddy-stroke: #F59E0B;
+      --buddy-ear: #FBBF24;
+      --buddy-dot: #14B8A6;
+      --quiet-bg-1: #1E293B;
+      --quiet-bg-2: #334155;
+    }
+
+    body[data-theme="mint"] {
+      --bg-top: #F7FDF9;
+      --bg-bottom: #E6F7EE;
+      --hero-from: #ECFDF5;
+      --hero-mid: #FFFFFF;
+      --hero-to: #F0FDFA;
+      --hero-border: #A7F3D0;
+      --accent: #10B981;
+      --accent-dark: #059669;
+      --accent-soft: #D1FAE5;
+      --accent-text: #065F46;
+      --buddy-glow: #D1FAE5;
+      --buddy-face: #A7F3D0;
+      --buddy-stroke: #10B981;
+      --buddy-ear: #34D399;
+      --buddy-dot: #F59E0B;
+      --quiet-bg-1: #134E4A;
+      --quiet-bg-2: #1E3A5F;
+    }
+
+    body[data-theme="sky"] {
+      --bg-top: #F5FAFF;
+      --bg-bottom: #E6F2FF;
+      --hero-from: #EFF6FF;
+      --hero-mid: #FFFFFF;
+      --hero-to: #F0F9FF;
+      --hero-border: #BAE6FD;
+      --accent: #0EA5E9;
+      --accent-dark: #0284C7;
+      --accent-soft: #E0F2FE;
+      --accent-text: #075985;
+      --buddy-glow: #E0F2FE;
+      --buddy-face: #BAE6FD;
+      --buddy-stroke: #0EA5E9;
+      --buddy-ear: #38BDF8;
+      --buddy-dot: #FBBF24;
+      --quiet-bg-1: #1E3A8A;
+      --quiet-bg-2: #1E293B;
+    }
+
+    body[data-theme="berry"] {
+      --bg-top: #FFF8FA;
+      --bg-bottom: #FCEBF2;
+      --hero-from: #FDF2F8;
+      --hero-mid: #FFFFFF;
+      --hero-to: #FFF7ED;
+      --hero-border: #FBCFE8;
+      --accent: #EC4899;
+      --accent-dark: #DB2777;
+      --accent-soft: #FCE7F3;
+      --accent-text: #9D174D;
+      --buddy-glow: #FCE7F3;
+      --buddy-face: #FBCFE8;
+      --buddy-stroke: #EC4899;
+      --buddy-ear: #F472B6;
+      --buddy-dot: #F59E0B;
+      --quiet-bg-1: #4C1D42;
+      --quiet-bg-2: #312E81;
+    }
+
+    body {
+      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.3s ease;
+    }
+    .theme-hero {
+      background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-mid) 52%, var(--hero-to) 100%);
+      border-color: var(--hero-border);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    .theme-accent-bg {
+      background-color: var(--accent);
+      transition: background-color 0.25s ease;
+    }
+    .theme-accent-bg:hover {
+      background-color: var(--accent-dark);
+    }
+    .theme-soft-pill {
+      background-color: var(--accent-soft);
+      color: var(--accent-text);
+      border-color: var(--hero-border);
+    }
+    .theme-quiet-bg {
+      background: linear-gradient(180deg, var(--quiet-bg-1) 0%, var(--quiet-bg-2) 100%);
+    }
+    .theme-swatch-active {
+      box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--accent);
+      transform: scale(1.04);
+    }
+    .mic-listening {
+      animation: micPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes micPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+    }
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+    .avatar-ring {
+      background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, var(--buddy-glow) 100%);
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10), 0 0 0 2px var(--hero-border);
+    }
+    .kid-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, background-color 0.2s ease;
+    }
+    .kid-btn:active {
+      transform: scale(0.96);
+    }
+    .float-slow {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .pulse-ring {
+      animation: pulseRing 2.2s ease-in-out infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.88; }
+    }
+    .eq-bar {
+      animation: eqBounce 0.7s ease-in-out infinite alternate;
+    }
+    @keyframes eqBounce {
+      from { height: 22%; }
+      to { height: 95%; }
+    }
+    .eq-paused {
+      animation: none !important;
+      height: 22% !important;
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .chat-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .chat-scroll::-webkit-scrollbar-thumb {
+      background-color: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased" data-theme="sun">
+  <section id="loginView" class="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-10">
+    <div class="rounded-[2rem] border-2 border-amber-200 bg-white/95 p-6 text-center shadow-sm sm:p-8">
+      <p class="text-5xl" aria-hidden="true">🌈</p>
+      <h1 class="mt-3 text-3xl font-black tracking-tight text-slate-900">嗨，我是小奇！</h1>
+      <p class="mt-3 text-base font-bold leading-relaxed text-slate-700">請用老師幫你設定的「學生帳號（學校信箱）」登入。</p>
+      <p class="mt-2 text-sm font-medium leading-relaxed text-slate-500">老師要先把你的學校信箱設定到你的座號，才能進來玩。還沒設定的帳號，就算能登入 Google，也還不能使用小奇喔，請請老師幫忙確認。</p>
+      <div id="loginStatus" class="mt-5 hidden rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-relaxed text-amber-900" role="status" aria-live="polite"></div>
+      <div id="googleLoginButton" class="mt-6 flex min-h-[44px] justify-center"></div>
+      <p class="mt-5 text-xs leading-relaxed text-slate-500">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
+    </div>
+  </section>
+  <div id="appView" class="mx-auto hidden min-h-screen max-w-2xl flex-col px-4 pb-6 pt-3 sm:px-6">
+    <!-- Top Bar -->
+    <header class="flex items-center justify-between gap-2 pb-2.5">
+      <button type="button" id="btnGoHome" class="kid-btn inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 shadow-sm border border-stone-200/80">
+        <img src="data:image/webp;base64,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" alt="小夥伴頭像" class="h-7 w-7 rounded-full object-cover object-top bg-amber-50 border border-white shadow-sm" />
+        <span class="text-sm font-extrabold text-slate-800" id="topTitleName">小奇小夥伴</span>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <div class="inline-flex items-center gap-1 rounded-full bg-white/90 border border-amber-200 px-2.5 py-1 text-xs font-bold text-amber-700 shadow-sm" title="收集到的星星">
+          <i data-lucide="star" class="h-3.5 w-3.5 fill-amber-400 text-amber-500"></i>
+          <span id="starCount">0</span>
+        </div>
+        <button type="button" id="btnToggleVoice" class="kid-btn inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 border border-stone-200 text-slate-700 shadow-sm hover:bg-white" aria-label="切換自動唸給我聽" title="自動唸給我聽">
+          <i data-lucide="volume-2" class="h-4 w-4"></i>
+        </button>
+        <button type="button" id="btnLogout" class="kid-btn inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-2 text-xs font-black text-slate-700 shadow-sm border border-stone-200/80" title="清除小奇工作階段並換帳號；不會登出 Google 本身">
+          <i data-lucide="log-out" class="h-4 w-4"></i>
+          <span>登出／換帳號</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Views -->
+    <main class="flex-1 flex flex-col">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="fade-in flex-1 flex flex-col justify-between gap-4 py-1">
+        <div id="connectionBanner" class="hidden rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-relaxed text-amber-900" role="status" aria-live="polite"></div>
+        <!-- Theme Switcher Strip -->
+        <div class="flex items-center justify-between gap-2 rounded-2xl bg-white/80 backdrop-blur px-3.5 py-2 border border-white shadow-sm">
+          <span class="text-xs font-bold text-slate-600 shrink-0 flex items-center gap-1">
+            <i data-lucide="palette" class="h-3.5 w-3.5 text-slate-500"></i>
+            <span>換個顏色</span>
+          </span>
+          <div class="flex items-center gap-2 flex-wrap justify-end" id="themeSwitcher" role="group" aria-label="切換介面風格">
+            <button type="button" data-theme-pick="sun" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-900">
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>陽光
+            </button>
+            <button type="button" data-theme-pick="mint" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-900">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>薄荷
+            </button>
+            <button type="button" data-theme-pick="sky" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-sky-100 border border-sky-200 px-2.5 py-1 text-[11px] font-bold text-sky-900">
+              <span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>晴空
+            </button>
+            <button type="button" data-theme-pick="berry" class="theme-pick-btn kid-btn inline-flex items-center gap-1.5 rounded-full bg-pink-100 border border-pink-200 px-2.5 py-1 text-[11px] font-bold text-pink-900">
+              <span class="h-2.5 w-2.5 rounded-full bg-pink-400"></span>草莓
+            </button>
+          </div>
+        </div>
+
+        <!-- Cute Companion Hero Card -->
+        <div class="theme-hero relative overflow-hidden rounded-[2rem] border-2 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col items-center text-center sm:flex-row sm:text-left gap-4">
+            <div class="float-slow shrink-0" id="homeBuddyGraphic">
+              <div class="avatar-ring relative h-28 w-28 sm:h-32 sm:w-32 rounded-full overflow-hidden flex items-end justify-center">
+                <img src="data:image/webp;base64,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" alt="Q版虛擬小朋友" class="h-full w-full object-cover object-top scale-105" />
+              <video id="kidCameraVideo" autoplay playsinline muted class="mirror-video hidden h-full w-full object-cover"></video>
+                <span id="camLiveBadge" class="hidden absolute bottom-1.5 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500/95 px-2 py-0.5 text-[10px] font-black text-white shadow">鏡頭中</span>
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="theme-soft-pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold border mb-2">
+                <span>🌈 班級好朋友</span>
+              </p>
+              <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900" id="homeGreeting">嗨，小朋友！我是小奇</h1>
+              <p class="mt-1.5 text-sm sm:text-base font-medium text-slate-600">下課時間想做什麼？點下面的大按鈕就能開始玩！</p>
+              <div class="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <button type="button" id="btnHomeSpeakGreeting" class="theme-accent-bg kid-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm">
+                  <i data-lucide="volume-2" class="h-4 w-4"></i>
+                  <span>打招呼給我聽</span>
+                </button>
+                <button type="button" id="btnToggleMicHome" class="kid-btn inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-rose-700 hover:bg-rose-100 shadow-sm">
+                  <i data-lucide="mic" class="h-4 w-4" id="micHomeIcon"></i>
+                  <span id="micHomeText">用說的聊天</span>
+                </button>
+                <button type="button" id="btnToggleCamHome" class="kid-btn inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-sky-700 hover:bg-sky-100 shadow-sm">
+                  <i data-lucide="video" class="h-4 w-4" id="camHomeIcon"></i>
+                  <span id="camHomeText">開視訊鏡頭</span>
+                </button>
+              </div>
+              <p id="deviceStatusLine" class="mt-2 text-[11px] font-semibold text-slate-500 flex items-center justify-center sm:justify-start gap-1.5">
+                <span class="inline-block h-2 w-2 rounded-full bg-stone-300" id="deviceStatusDot"></span>
+                <span id="deviceStatusText">已偵測設備：載入中…</span>
+                <button type="button" id="btnOpenDeviceGuide" class="underline text-slate-600 hover:text-slate-900 ml-1">怎麼打開？</button>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Giant Feature Cards -->
+        <div class="grid grid-cols-2 gap-3.5 sm:gap-4">
+          <button type="button" data-nav="chat" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-orange-200 bg-gradient-to-b from-orange-50 to-amber-100/80 p-5 sm:p-6 text-center shadow-sm hover:border-orange-300 min-h-[152px]">
+            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-400 text-white shadow-md mb-3">
+              <i data-lucide="message-circle-heart" class="h-7 w-7"></i>
+            </span>
+            <span class="text-xl sm:text-2xl font-black text-slate-900">聊天</span>
+            <span class="mt-1 text-xs font-semibold text-orange-800">說趣事、玩猜謎</span>
+          </button>
+
+          <button type="button" data-nav="story" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-emerald-200 bg-gradient-to-b from-emerald-50 to-teal-100/70 p-5 sm:p-6 text-center shadow-sm hover:border-emerald-300 min-h-[152px]">
+            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400 text-white shadow-md mb-3">
+              <i data-lucide="book-open" class="h-7 w-7"></i>
+            </span>
+            <span class="text-xl sm:text-2xl font-black text-slate-900">聽故事</span>
+            <span class="mt-1 text-xs font-semibold text-emerald-800">4 個溫暖小故事</span>
+          </button>
+
+          <button type="button" data-nav="music" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-sky-200 bg-gradient-to-b from-sky-50 to-blue-100/70 p-5 sm:p-6 text-center shadow-sm hover:border-sky-300 min-h-[152px]">
+            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-400 text-white shadow-md mb-3">
+              <i data-lucide="music" class="h-7 w-7"></i>
+            </span>
+            <span class="text-xl sm:text-2xl font-black text-slate-900">放音樂</span>
+            <span class="mt-1 text-xs font-semibold text-sky-800">點一下就播放</span>
+          </button>
+
+          <button type="button" data-nav="joke" class="nav-card kid-btn flex flex-col items-center justify-center rounded-[1.75rem] border-2 border-pink-200 bg-gradient-to-b from-pink-50 to-rose-100/70 p-5 sm:p-6 text-center shadow-sm hover:border-pink-300 min-h-[152px]">
+            <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-pink-400 text-white shadow-md mb-3">
+              <i data-lucide="laugh" class="h-7 w-7"></i>
+            </span>
+            <span class="text-xl sm:text-2xl font-black text-slate-900">講笑話</span>
+            <span class="mt-1 text-xs font-semibold text-pink-800">超好笑猜謎翻牌</span>
+          </button>
+        </div>
+
+        <!-- Quiet Companion Button -->
+        <button type="button" id="btnEnterQuiet" class="kid-btn w-full inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-indigo-200/80 bg-white/85 px-4 py-3.5 text-sm sm:text-base font-bold text-indigo-800 hover:bg-indigo-50/80 shadow-sm">
+          <i data-lucide="moon" class="h-5 w-5"></i>
+          <span>我現在想安靜休息一下</span>
+        </button>
+      </section>
+
+      <!-- CHAT VIEW -->
+      <section id="view-chat" class="hidden fade-in flex-1 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            <span>回首頁</span>
+          </button>
+          <span class="text-base font-black text-orange-700">💬 陪我聊天</span>
+          <button type="button" id="btnResetChat" class="kid-btn rounded-full bg-white border border-stone-200 px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-800">
+            重來
+          </button>
+        </div>
+
+        <div class="flex flex-1 min-h-[360px] max-h-[500px] flex-col rounded-[1.75rem] border-2 border-orange-200/80 bg-white shadow-sm overflow-hidden">
+          <div id="chatConnectionStatus" class="hidden border-b border-amber-100 bg-amber-50 px-4 py-2 text-xs font-bold leading-relaxed text-amber-900" role="status" aria-live="polite"></div>
+          <div id="chatMessages" class="chat-scroll flex-1 overflow-y-auto p-4 space-y-3 bg-orange-50/30" aria-live="polite"></div>
+
+          <div class="border-t border-orange-100 bg-white px-3 pt-2.5 pb-2">
+            <p class="text-[11px] font-bold text-slate-400 mb-1.5">不用打字，直接點按鈕聊天：</p>
+            <div class="flex flex-wrap gap-1.5" id="chatQuickButtons"></div>
+          </div>
+
+          <form id="chatForm" class="flex items-center gap-2 border-t border-stone-100 bg-stone-50/70 p-2.5">
+            <button type="button" id="btnChatMic" class="kid-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" aria-label="用說的輸入" title="用說的跟我聊">
+              <i data-lucide="mic" class="h-4 w-4" id="micChatIcon"></i>
+            </button>
+            <input id="chatInput" type="text" maxlength="300" placeholder="或打字跟我聊聊今天的趣事…" class="flex-1 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-200" />
+            <button type="submit" id="btnChatSend" class="kid-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-400 text-white shadow-sm hover:bg-orange-500" aria-label="送出">
+              <i data-lucide="send" class="h-4 w-4"></i>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- STORY VIEW -->
+      <section id="view-story" class="hidden fade-in flex-1 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            <span>回首頁</span>
+          </button>
+          <span class="text-base font-black text-emerald-700">📖 聽故事</span>
+          <div class="w-16"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5" id="storySelector"></div>
+
+        <div class="flex-1 rounded-[1.75rem] border-2 border-emerald-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2.5">
+                <span id="storyEmoji" class="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-2xl">🦕</span>
+                <div>
+                  <h2 id="storyTitle" class="text-lg sm:text-xl font-black text-slate-900">愛吃蘋果的小恐龍</h2>
+                  <p id="storyMeta" class="text-xs font-semibold text-emerald-700">約 1 分鐘・適合二年級</p>
+                </div>
+              </div>
+              <span id="storyPageIndicator" class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-bold text-slate-600">1 / 3</span>
+            </div>
+
+            <div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-4 min-h-[120px] flex items-center">
+              <p id="storyParagraph" class="text-base sm:text-lg leading-relaxed font-medium text-slate-800"></p>
+            </div>
+          </div>
+
+          <div id="storyQuizBox" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3.5">
+            <p class="text-xs font-bold text-amber-800 mb-1">🌟 聽完故事動動腦</p>
+            <p id="storyQuizQuestion" class="text-sm font-bold text-slate-900 mb-2"></p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="storyQuizChoices"></div>
+            <p id="storyQuizFeedback" class="mt-2 text-xs font-bold text-emerald-700 hidden"></p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnStoryPrev" class="kid-btn rounded-full border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-700">上一頁</button>
+              <button type="button" id="btnStoryNext" class="kid-btn rounded-full bg-emerald-500 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-emerald-600">下一頁</button>
+            </div>
+            <button type="button" id="btnStoryReadAloud" class="kid-btn inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-slate-800">
+              <i data-lucide="volume-2" class="h-4 w-4"></i>
+              <span>唸給我聽</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MUSIC VIEW -->
+      <section id="view-music" class="hidden fade-in flex-1 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            <span>回首頁</span>
+          </button>
+          <span class="text-base font-black text-sky-700">🎵 放音樂</span>
+          <div class="w-16"></div>
+        </div>
+
+        <div class="rounded-[1.75rem] border-2 border-sky-200 bg-gradient-to-br from-sky-400 to-blue-500 p-6 text-white shadow-md">
+          <div class="flex items-center justify-between gap-4">
+            <div class="min-w-0">
+              <span class="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold" id="musicMoodLabel">下課輕鬆聽</span>
+              <h2 id="musicTitle" class="mt-2 text-2xl font-black truncate">下課快樂歌</h2>
+              <p id="musicDesc" class="mt-0.5 text-xs text-sky-50">叮咚叮咚的可愛木琴旋律，下課一起聽！</p>
+            </div>
+            <div class="flex h-12 items-end gap-1 shrink-0" id="visualizerBars">
+              <span class="eq-bar eq-paused w-2 rounded-full bg-amber-200" style="animation-delay:0s"></span>
+              <span class="eq-bar eq-paused w-2 rounded-full bg-white" style="animation-delay:0.15s"></span>
+              <span class="eq-bar eq-paused w-2 rounded-full bg-sky-100" style="animation-delay:0.3s"></span>
+              <span class="eq-bar eq-paused w-2 rounded-full bg-amber-100" style="animation-delay:0.1s"></span>
+              <span class="eq-bar eq-paused w-2 rounded-full bg-white" style="animation-delay:0.25s"></span>
+            </div>
+          </div>
+
+          <div class="mt-6 flex items-center justify-between gap-4 flex-wrap">
+            <div class="flex items-center gap-3">
+              <button type="button" id="btnMusicPlayPause" class="kid-btn inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-black text-sky-700 shadow-lg hover:bg-sky-50">
+                <i data-lucide="play" class="h-5 w-5" id="musicPlayIcon"></i>
+                <span id="musicPlayText">播放音樂</span>
+              </button>
+              <button type="button" id="btnMusicStop" class="kid-btn inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/20 text-white hover:bg-white/30" aria-label="停止">
+                <i data-lucide="square" class="h-4 w-4"></i>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2 min-w-[140px]">
+              <i data-lucide="volume-1" class="h-4 w-4 text-sky-50"></i>
+              <input id="musicVolume" type="range" min="0" max="100" value="55" class="w-24 sm:w-28 accent-amber-200" aria-label="音樂音量" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="musicTrackList"></div>
+      </section>
+
+      <!-- JOKE VIEW -->
+      <section id="view-joke" class="hidden fade-in flex-1 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <button type="button" data-back class="kid-btn inline-flex items-center gap-1 rounded-full bg-white border border-stone-200 px-3.5 py-2 text-sm font-bold text-slate-700 shadow-sm">
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            <span>回首頁</span>
+          </button>
+          <span class="text-base font-black text-pink-700">😄 講笑話</span>
+          <span id="jokeCounter" class="rounded-full bg-pink-100 px-2.5 py-1 text-xs font-bold text-pink-800">1 / 10</span>
+        </div>
+
+        <div class="flex-1 rounded-[2rem] border-2 border-pink-200 bg-white p-6 shadow-sm flex flex-col justify-between gap-5">
+          <div class="text-center space-y-4">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-pink-100 text-3xl" id="jokeEmoji">🦒</div>
+            <p class="inline-block rounded-full bg-pink-50 px-3 py-1 text-xs font-bold text-pink-700" id="jokeTag">動物笑話</p>
+            <h2 id="jokeQuestion" class="text-xl sm:text-2xl font-black leading-snug text-slate-900">為什麼長頸鹿的脖子那麼長？</h2>
+
+            <div id="jokeAnswerBox" class="hidden fade-in mx-auto max-w-md rounded-2xl border-2 border-amber-200 bg-amber-50 p-4">
+              <p class="text-xs font-bold text-amber-700 mb-1">答案揭曉！</p>
+              <p id="jokeAnswerText" class="text-lg sm:text-xl font-black text-slate-900"></p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button type="button" id="btnRevealJoke" class="kid-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-pink-500 px-6 py-3 text-base font-black text-white shadow-md hover:bg-pink-600">
+              <i data-lucide="sparkles" class="h-5 w-5"></i>
+              <span>看答案！</span>
+            </button>
+            <button type="button" id="btnReadJoke" class="kid-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-slate-800">
+              <i data-lucide="volume-2" class="h-4 w-4"></i>
+              <span>唸給我聽</span>
+            </button>
+            <button type="button" id="btnNextJoke" class="kid-btn w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border-2 border-stone-200 bg-stone-50 px-5 py-3 text-sm font-bold text-slate-800 hover:bg-stone-100">
+              <span>下一個</span>
+              <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIET MODE VIEW -->
+      <section id="view-quiet" class="theme-quiet-bg hidden fade-in flex-1 flex flex-col items-center justify-center text-center gap-6 rounded-[2rem] border-2 border-white/20 p-8 text-white shadow-lg">
+        <div class="pulse-ring flex h-24 w-24 items-center justify-center rounded-full bg-white/15 border border-white/30 text-5xl">
+          🌙
+        </div>
+        <div class="max-w-sm space-y-2">
+          <h2 class="text-2xl font-black" id="quietTitle">沒關係，安安靜靜陪你</h2>
+          <p class="text-sm text-slate-200 leading-relaxed" id="quietDesc">不用說話也沒有關係喔。深深吸一口氣休息一下，想再玩的時候隨時點下面的按鈕叫我！</p>
+        </div>
+        <button type="button" id="btnLeaveQuiet" class="kid-btn rounded-full bg-white px-6 py-3 text-sm font-black text-slate-800 shadow-lg hover:bg-stone-50">
+          我準備好回來玩了！
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <!-- Device-Aware Mic & Camera Guide Modal -->
+  <div id="deviceGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+    <div class="w-full max-w-sm rounded-[2rem] bg-white p-5 sm:p-6 shadow-2xl border-2 border-stone-100">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-600">
+            <i data-lucide="smartphone" class="h-5 w-5" id="guideDeviceIcon"></i>
+          </span>
+          <div>
+            <h3 class="text-base font-black text-slate-900" id="guideTitle">打開麥克風與鏡頭</h3>
+            <p class="text-[11px] font-bold text-slate-500" id="guideDetectedLabel">偵測到：電腦瀏覽器</p>
+          </div>
+        </div>
+        <button type="button" id="btnCloseDeviceGuide" class="rounded-full p-1.5 text-slate-400 hover:bg-stone-100 hover:text-slate-700" aria-label="關閉">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <p id="guideReasonBanner" class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800"></p>
+
+      <div class="mt-3">
+        <p class="text-[11px] font-bold text-slate-400 mb-1.5">切換看看不同設備的開法：</p>
+        <div class="flex flex-wrap gap-1.5" id="guideOsTabs">
+          <button type="button" data-os="desktop" class="guide-os-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold">電腦</button>
+          <button type="button" data-os="ios" class="guide-os-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold">iPad / iPhone</button>
+          <button type="button" data-os="android" class="guide-os-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold">Android 平板</button>
+          <button type="button" data-os="mac" class="guide-os-btn rounded-lg border px-2.5 py-1 text-[11px] font-bold">Mac</button>
+        </div>
+      </div>
+
+      <ol id="guideStepsList" class="mt-3 space-y-2 rounded-2xl bg-slate-50 border border-slate-100 p-3.5 text-xs sm:text-sm font-medium text-slate-700 list-decimal list-inside leading-relaxed"></ol>
+      <p class="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold leading-relaxed text-sky-900">鏡頭只會在這台裝置上本機預覽，不錄影、不上傳。語音辨識可能由瀏覽器服務處理，請老師與家長知悉；不想用的時候，也可以打字或點大按鈕聊天。</p>
+
+      <div class="mt-4 flex flex-col gap-2">
+        <button type="button" id="btnGuideRetry" class="theme-accent-bg kid-btn w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-sm font-black text-white shadow-sm">
+          <i data-lucide="refresh-cw" class="h-4 w-4"></i>
+          <span>我開好了，再試一次！</span>
+        </button>
+        <button type="button" id="btnGuideOk" class="w-full rounded-full py-2 text-xs font-bold text-slate-400 hover:bg-stone-100 hover:text-slate-600">
+          先用大按鈕玩就好
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 transition-all duration-200">
+    <div class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-lg">
+      <span id="toastText">好棒！</span>
+    </div>
+  </div>
+
+  <script>
+
+    // ===== 安全版資料層 =====
+    // 學生資料只向 Apps Script 後端取得；本頁不內含學生名單。
+    // 登入門檻：老師預先設定每個座號的「學生帳號（學校信箱）」；
+    // Google 驗證後的信箱必須精確對應唯一座號，未設定者不自動開通。
+    // Google ID Token 只以 HTTPS POST 送後端驗證，絕不儲存；
+    // 只把後端核發的短期學生工作階段存 sessionStorage。
+    // localStorage 只存主題與自動朗讀偏好，不存學生資料。
+    const PREFS_KEY = 'xiaoqi_kid_prefs_v1';
+    const SESSION_KEY = 'xiaoqi_student_session_v2';
+    const LEGACY_SESSION_KEY = 'xiaoqi_kid_session_v1';
+    const THEMES = ['sun', 'mint', 'sky', 'berry'];
+    const ALLOWED_GOOGLE_DOMAIN = 'hlc.edu.tw';
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function loadPrefs() {
+      try { localStorage.removeItem('grade2_class_shared_v1'); } catch (e) {}
+      const fallback = { theme: 'sun', autoSpeak: true };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+        if (!parsed || typeof parsed !== 'object') return { ...fallback };
+        return {
+          theme: THEMES.includes(parsed.theme) ? parsed.theme : fallback.theme,
+          autoSpeak: parsed.autoSpeak !== false
+        };
+      } catch (e) {
+        return { ...fallback };
+      }
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({ theme: prefs.theme, autoSpeak: prefs.autoSpeak }));
+      } catch (e) {}
+    }
+
+    function isValidKid(value) {
+      return Number.isInteger(value) && value >= 1 && value <= 8;
+    }
+
+    // ?kid= 只作預選／核對座號，不構成驗證；舊 token 參數一律忽略並移除。
+    function readExpectedKid() {
+      let expected = null;
+      try {
+        const url = new URL(window.location.href);
+        const kidRaw = url.searchParams.get('kid');
+        if (kidRaw !== null && /^[1-8]$/.test(kidRaw.trim())) expected = Number(kidRaw.trim());
+        if (url.searchParams.has('token')) {
+          url.searchParams.delete('token');
+          history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
+      } catch (e) {}
+      try { sessionStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) {}
+      return expected;
+    }
+
+    function readStoredSession() {
+      try {
+        const parsed = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+        if (parsed && isValidKid(Number(parsed.seat)) &&
+            typeof parsed.studentSessionToken === 'string' && parsed.studentSessionToken &&
+            Date.parse(String(parsed.expiresAt || '')) > Date.now()) {
+          return {
+            seat: Number(parsed.seat),
+            studentSessionToken: parsed.studentSessionToken,
+            expiresAt: String(parsed.expiresAt)
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function saveStoredSession(session) {
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) {}
+    }
+
+    function clearStoredSession() {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      try { sessionStorage.removeItem(LEGACY_SESSION_KEY); } catch (e) {}
+    }
+
+    function isApiConfigured() {
+      try {
+        const url = new URL(GAS_API_URL);
+        return url.protocol === 'https:' && url.pathname.endsWith('/exec');
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function isKidBaseConfigured() {
+      try {
+        const url = new URL(KID_BASE_URL);
+        return url.protocol === 'https:';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function isGoogleConfigured() {
+      return typeof GOOGLE_CLIENT_ID === 'string' &&
+        /^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID.trim());
+    }
+
+    let prefs = loadPrefs();
+    const expectedKid = readExpectedKid();
+    let studentSession = readStoredSession();
+    if (studentSession && expectedKid !== null && studentSession.seat !== expectedKid) {
+      clearStoredSession();
+      studentSession = null;
+    }
+    let kidId = studentSession ? studentSession.seat : null;
+    let hasCredentials = Boolean(studentSession);
+    let nickname = '小奇';
+    let studentName = '小朋友';
+    let stars = 0;
+    let isConnected = false;
+    let isLoadingStudent = false;
+    let connectionFailed = false;
+    let themeChangedBeforeLoad = false;
+    let currentView = 'home';
+    let chatMessages = [];
+    let chatHasOnlyGreeting = false;
+    let chatSending = false;
+    let currentStoryIdx = 0;
+    let currentStoryPage = 0;
+    let currentJokeIdx = 0;
+    let currentTrackIdx = 0;
+    let isPlayingMusic = false;
+    let audioCtx = null;
+    let musicTimer = null;
+    let noteStep = 0;
+    let toastTimer = null;
+    let lastQuietLogAt = 0;
+    let gisInitialized = false;
+    let loginInProgress = false;
+    const awardedKeys = new Set();
+    const loggedEventKeys = new Set();
+
+    function canUseApi() {
+      return isApiConfigured() && hasCredentials && Boolean(studentSession);
+    }
+
+    function setLoginStatus(message) {
+      const el = document.getElementById('loginStatus');
+      if (!el) return;
+      el.textContent = message || '';
+      el.classList.toggle('hidden', !message);
+    }
+
+    function showLoginView(message) {
+      const login = document.getElementById('loginView');
+      const app = document.getElementById('appView');
+      if (login) login.classList.remove('hidden');
+      if (app) {
+        app.classList.add('hidden');
+        app.classList.remove('flex');
+      }
+      setLoginStatus(message || '');
+      initGoogleLogin();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function showAppView() {
+      const login = document.getElementById('loginView');
+      const app = document.getElementById('appView');
+      if (login) login.classList.add('hidden');
+      if (app) {
+        app.classList.remove('hidden');
+        app.classList.add('flex');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function clearStudentState() {
+      studentSession = null;
+      kidId = null;
+      hasCredentials = false;
+      isConnected = false;
+      connectionFailed = false;
+      studentName = '小朋友';
+      stars = 0;
+      chatMessages = [];
+      chatHasOnlyGreeting = false;
+      awardedKeys.clear();
+      loggedEventKeys.clear();
+      clearStoredSession();
+    }
+
+    function logoutStudent(message) {
+      try { stopCameraAndMic(); } catch (e) {}
+      try { stopMusic(); } catch (e) {}
+      try { stopSpeech(); } catch (e) {}
+      clearStudentState();
+      if (window.google && google.accounts && google.accounts.id) {
+        try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+      }
+      renderIdentity();
+      showLoginView(message || '已登出小奇。換一位小朋友時，請用自己的學生帳號（學校信箱）登入。這不會登出 Google 本身喔。');
+    }
+
+    async function postToBackend(payload) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          referrerPolicy: 'no-referrer',
+          credentials: 'omit',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        const text = await response.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+        if (!response.ok || !data || data.ok !== true) {
+          const err = new Error((data && data.error) || '連線沒有成功');
+          err.code = (data && data.code) || '';
+          throw err;
+        }
+        return data;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function apiPost(action, extra) {
+      if (!canUseApi()) throw new Error('尚未登入');
+      try {
+        return await postToBackend(Object.assign({
+          action: action,
+          kid: kidId,
+          studentSessionToken: studentSession.studentSessionToken
+        }, extra || {}));
+      } catch (err) {
+        if (err && (err.code === 'UNAUTHORIZED' || err.code === 'SEAT_MISMATCH')) {
+          logoutStudent('登入已經失效了，請用自己的學生帳號（學校信箱）重新登入。');
+        }
+        throw err;
+      }
+    }
+
+    async function handleGoogleCredential(response) {
+      let credential = response && typeof response.credential === 'string'
+        ? response.credential : '';
+      if (!credential || loginInProgress) return;
+      if (!isApiConfigured() || !isGoogleConfigured()) {
+        credential = '';
+        setLoginStatus('小奇還在準備中：老師還沒完成 Google 登入設定，請請老師確認。');
+        return;
+      }
+      loginInProgress = true;
+      setLoginStatus('正在確認你的學生帳號，請等一下…');
+      try {
+        // credential 只送後端驗證，不儲存、不寫入任何 storage。
+        const data = await postToBackend({
+          action: 'studentGoogleLogin',
+          credential: credential,
+          expectedKid: expectedKid
+        });
+        credential = '';
+        if (!isValidKid(Number(data.seat)) || !data.studentSessionToken) {
+          throw new Error('登入沒有成功，請請老師確認學生帳號設定。');
+        }
+        studentSession = {
+          seat: Number(data.seat),
+          studentSessionToken: String(data.studentSessionToken),
+          expiresAt: String(data.expiresAt || '')
+        };
+        kidId = studentSession.seat;
+        hasCredentials = true;
+        saveStoredSession(studentSession);
+        const loaded = await loadStudent();
+        if (loaded) {
+          showAppView();
+          showToast('登入成功，歡迎回來！');
+        } else {
+          logoutStudent('登入後連線沒有成功，請檢查網路後再試一次，或請老師幫忙確認。');
+        }
+      } catch (err) {
+        credential = '';
+        clearStudentState();
+        if (window.google && google.accounts && google.accounts.id) {
+          try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+        }
+        setLoginStatus((err && err.message) ||
+          '這個帳號還不能使用小奇。請確認是老師幫你設定的學生帳號（學校信箱），或請老師幫忙確認。');
+        initGoogleLogin();
+      } finally {
+        loginInProgress = false;
+      }
+    }
+
+    function initGoogleLogin() {
+      const buttonHost = document.getElementById('googleLoginButton');
+      if (!buttonHost) return;
+      if (!isApiConfigured() || !isGoogleConfigured()) {
+        buttonHost.innerHTML = '';
+        setLoginStatus('小奇還在準備中：老師還沒完成雲端與 Google 登入設定，完成後才能登入喔。');
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.id) {
+        setLoginStatus('正在準備 Google 登入按鈕，請等一下…');
+        return;
+      }
+      if (!gisInitialized) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID.trim(),
+          callback: handleGoogleCredential,
+          auto_select: false,
+          hosted_domain: ALLOWED_GOOGLE_DOMAIN,
+          cancel_on_tap_outside: true
+        });
+        gisInitialized = true;
+      }
+      buttonHost.innerHTML = '';
+      google.accounts.id.renderButton(buttonHost, {
+        type: 'standard',
+        theme: 'outline',
+        size: 'large',
+        text: 'signin_with',
+        shape: 'pill',
+        logo_alignment: 'left',
+        locale: 'zh-TW'
+      });
+      if (!loginInProgress) {
+        const status = document.getElementById('loginStatus');
+        if (status && status.textContent.includes('正在準備 Google')) setLoginStatus('');
+      }
+    }
+    window.__xiaoqiGisLoaded = initGoogleLogin;
+
+    function setStars(value) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n >= 0) {
+        stars = Math.floor(n);
+        document.getElementById('starCount').textContent = String(stars);
+      }
+    }
+
+    function connectionMessage() {
+      if (!isApiConfigured()) {
+        return '小奇還在準備中：老師還沒完成雲端連線設定。故事、音樂和笑話可以先在本機玩，聊天還沒有連線喔！';
+      }
+      if (!hasCredentials) {
+        return '請先用老師設定的學生帳號（學校信箱）登入，才能聊天和記錄星星。';
+      }
+      if (isLoadingStudent) return '正在連線找你的小奇，請等一下…';
+      if (connectionFailed) {
+        return '連線沒有成功，請檢查網路，或請老師確認學生帳號設定。';
+      }
+      if (!isKidBaseConfigured()) {
+        return '老師還沒完成公開網址設定，請老師確認後再分享連結。';
+      }
+      return '';
+    }
+
+    function updateConnectionUI() {
+      const msg = connectionMessage();
+      const banner = document.getElementById('connectionBanner');
+      const chatStatus = document.getElementById('chatConnectionStatus');
+      banner.textContent = msg;
+      banner.classList.toggle('hidden', !msg);
+      chatStatus.textContent = msg;
+      chatStatus.classList.toggle('hidden', !msg);
+    }
+
+    function applyTheme(themeName, options) {
+      const theme = THEMES.includes(themeName) ? themeName : 'sun';
+      const sync = Boolean(options && options.sync);
+      prefs.theme = theme;
+      savePrefs();
+      document.body.setAttribute('data-theme', theme);
+      document.querySelectorAll('.theme-pick-btn').forEach(btn => {
+        btn.classList.toggle('theme-swatch-active', btn.dataset.themePick === theme);
+      });
+      if (sync && isLoadingStudent) themeChangedBeforeLoad = true;
+      if (sync && canUseApi() && !isLoadingStudent) {
+        apiPost('updateTheme', { theme: theme }).catch(() => {
+          showToast('顏色先記在這台裝置，雲端還沒同步成功');
+        });
+      }
+    }
+
+    async function logEvent(eventType, content, addStars) {
+      const data = await apiPost('logEvent', {
+        eventType: eventType,
+        content: String(content || '').slice(0, 200),
+        addStars: Math.min(1, Math.max(0, Number(addStars) || 0))
+      });
+      if (data && data.stars !== undefined) setStars(data.stars);
+      return data;
+    }
+
+    // 星星以伺服器回傳的 stars 為準；故事/笑話每題在同一個工作階段只給一次。
+    async function addStar(msg, eventType, content, awardKey) {
+      if (awardKey && awardedKeys.has(awardKey)) {
+        showToast('這一題的星星已經收集過囉！');
+        return false;
+      }
+      if (awardKey) awardedKeys.add(awardKey);
+      if (!canUseApi()) {
+        showToast(msg + '（尚未連線，星星還沒記錄）');
+        return false;
+      }
+      try {
+        await logEvent(eventType || 'star', content || msg, 1);
+        if (window.confetti) {
+          try { window.confetti({ particleCount: 40, spread: 55, origin: { y: 0.7 } }); } catch (e) {}
+        }
+        showToast(msg);
+        return true;
+      } catch (e) {
+        if (awardKey) awardedKeys.delete(awardKey);
+        showToast('星星還沒記錄成功，請檢查連線再試一次');
+        return false;
+      }
+    }
+
+    function renderIdentity() {
+      applyTheme(prefs.theme, { sync: false });
+      document.getElementById('topTitleName').textContent = nickname + '小夥伴';
+      document.getElementById('homeGreeting').textContent = '嗨，' + studentName + '！我是' + nickname;
+      document.getElementById('starCount').textContent = String(stars);
+      const voiceBtn = document.getElementById('btnToggleVoice');
+      voiceBtn.innerHTML = `<i data-lucide="${escapeHtml(prefs.autoSpeak ? 'volume-2' : 'volume-x')}" class="h-4 w-4"></i>`;
+      voiceBtn.classList.toggle('text-amber-600', prefs.autoSpeak);
+      voiceBtn.classList.toggle('text-slate-400', !prefs.autoSpeak);
+      document.getElementById('quietDesc').textContent =
+        '不用說話也沒有關係喔，' + studentName + '。深深吸一口氣休息一下，想再玩的時候隨時點下面的按鈕叫我！';
+      updateConnectionUI();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function stopCameraAndMic() {
+      stopCamera();
+      stopMicListening();
+    }
+
+    function switchView(viewName) {
+      if (viewName !== 'home') stopCameraAndMic();
+      if (viewName === 'quiet') {
+        stopMusic();
+        stopSpeech();
+        stopCameraAndMic();
+        const now = Date.now();
+        if (canUseApi() && now - lastQuietLogAt > 60000) {
+          lastQuietLogAt = now;
+          logEvent('quiet', '安靜模式', 0).catch(() => { lastQuietLogAt = 0; });
+        }
+      }
+      currentView = viewName;
+      ['home', 'chat', 'story', 'music', 'joke', 'quiet'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== viewName);
+      });
+      if (viewName === 'chat' && chatMessages.length === 0) initChat();
+      if (viewName === 'story') renderStory();
+      if (viewName === 'music') {
+        renderMusicTracks();
+        updateMusicUI();
+      }
+      if (viewName === 'joke') renderJoke(false);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function nowClock() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function chatGreetingText() {
+      if (!isApiConfigured()) {
+        return '嗨，' + studentName + '！我是' + nickname + '。聊天還沒有連上雲端，不過故事、音樂和笑話都可以先在本機玩喔！';
+      }
+      if (!hasCredentials) {
+        return '嗨！我是' + nickname + '。請先用老師設定的學生帳號（學校信箱）登入，才能跟我聊天喔。';
+      }
+      if (connectionFailed) {
+        return '嗨，' + studentName + '！我是' + nickname + '。剛剛連線沒有成功，請檢查網路，或請老師確認學生帳號設定。';
+      }
+      return '嗨，' + studentName + '！我是' + nickname + '。下課想聊聊學校趣事，還是來猜動物謎題？';
+    }
+
+    function initChat() {
+      if (chatMessages.length > 0) {
+        renderChat();
+        return;
+      }
+      chatMessages = [{ role: 'ai', text: chatGreetingText(), time: nowClock() }];
+      chatHasOnlyGreeting = true;
+      renderChat();
+    }
+
+    function setChatSendingUI() {
+      const input = document.getElementById('chatInput');
+      const sendBtn = document.getElementById('btnChatSend');
+      input.disabled = chatSending;
+      sendBtn.disabled = chatSending;
+      sendBtn.classList.toggle('opacity-40', chatSending);
+      document.querySelectorAll('.quick-chat-btn').forEach(btn => { btn.disabled = chatSending; });
+    }
+
+    async function sendChatMessage(text) {
+      const clean = String(text || '').trim().slice(0, 300);
+      if (!clean || chatSending) return;
+      const wantsQuiet = /不想講話|不想說|不要吵|想安靜|不玩了/.test(clean);
+      chatMessages.push({ role: 'kid', text: clean, time: nowClock() });
+      chatHasOnlyGreeting = false;
+
+      if (!canUseApi()) {
+        const reply = wantsQuiet
+          ? '好喔，我聽到了。現在我安安靜靜陪你休息一下！'
+          : (!isApiConfigured()
+              ? '聊天還沒有連上雲端喔。等老師完成設定後，我們就可以聊天了！故事、音樂和笑話可以先在本機玩。'
+              : '請先用老師設定的學生帳號（學校信箱）登入，才能跟我聊天喔。');
+        chatMessages.push({ role: 'ai', text: reply, time: nowClock() });
+        renderChat();
+        speakText(reply);
+        if (wantsQuiet) setTimeout(() => switchView('quiet'), 900);
+        return;
+      }
+
+      chatSending = true;
+      const pending = { role: 'ai', text: nickname + '正在想一想…', time: nowClock(), pending: true };
+      chatMessages.push(pending);
+      renderChat();
+      setChatSendingUI();
+      try {
+        const data = await apiPost('chat', { text: clean });
+        const idx = chatMessages.indexOf(pending);
+        if (idx >= 0) chatMessages.splice(idx, 1);
+        const reply = String(data.reply || '我聽到了，謝謝你跟我分享！').slice(0, 1000);
+        chatMessages.push({ role: 'ai', text: reply, time: String(data.time || nowClock()) });
+        if (data.stars !== undefined) setStars(data.stars);
+        isConnected = true;
+        connectionFailed = false;
+        renderChat();
+        speakText(reply);
+        if (wantsQuiet) setTimeout(() => switchView('quiet'), 900);
+      } catch (e) {
+        const idx = chatMessages.indexOf(pending);
+        if (idx >= 0) chatMessages.splice(idx, 1);
+        const reply = '哎呀，剛剛連線沒有成功。請檢查網路，再跟我說一次好嗎？';
+        chatMessages.push({ role: 'ai', text: reply, time: nowClock() });
+        connectionFailed = true;
+        renderChat();
+        showToast('聊天連線沒有成功，請再試一次');
+      } finally {
+        chatSending = false;
+        renderChat();
+        setChatSendingUI();
+        updateConnectionUI();
+      }
+    }
+
+    function normalizeMessages(messages) {
+      if (!Array.isArray(messages)) return [];
+      return messages.slice(-50).map(m => ({
+        role: ['kid', 'user', 'student'].includes(String(m && m.role)) ? 'kid' : 'ai',
+        text: String((m && m.text) || '').slice(0, 1000),
+        time: String((m && m.time) || '')
+      })).filter(m => m.text);
+    }
+
+    async function loadStudent() {
+      if (!canUseApi()) {
+        renderIdentity();
+        return false;
+      }
+      isLoadingStudent = true;
+      connectionFailed = false;
+      updateConnectionUI();
+      try {
+        const data = await apiPost('getStudent', {});
+        nickname = String(data.nickname || '小奇').trim().slice(0, 20) || '小奇';
+        const student = data.student && typeof data.student === 'object' ? data.student : {};
+        studentName = String(student.name || '小朋友').trim().slice(0, 30) || '小朋友';
+        if (!themeChangedBeforeLoad && THEMES.includes(student.theme)) {
+          applyTheme(student.theme, { sync: false });
+        }
+        if (student.stars !== undefined) setStars(student.stars);
+        const messages = normalizeMessages(data.messages);
+        if (messages.length > 0 && (chatMessages.length === 0 || chatHasOnlyGreeting)) {
+          chatMessages = messages;
+          chatHasOnlyGreeting = false;
+          renderChat();
+        } else if (chatHasOnlyGreeting) {
+          chatMessages = [];
+          chatHasOnlyGreeting = false;
+          initChat();
+        }
+        isConnected = true;
+        connectionFailed = false;
+        if (themeChangedBeforeLoad) {
+          themeChangedBeforeLoad = false;
+          apiPost('updateTheme', { theme: prefs.theme }).catch(() => {});
+        }
+      } catch (e) {
+        isConnected = false;
+        connectionFailed = true;
+        if (chatHasOnlyGreeting) {
+          chatMessages = [];
+          chatHasOnlyGreeting = false;
+          initChat();
+        }
+      } finally {
+        isLoadingStudent = false;
+        renderIdentity();
+      }
+      return isConnected;
+    }
+
+
+    const AVATAR_DATA_URI = 'data:image/webp;base64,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';
+
+    const STORIES = [
+      {
+        id: 'dino',
+        emoji: '🦕',
+        title: '愛吃蘋果的小恐龍',
+        pages: [
+          '從前有一隻綠色的二年級小恐龍，名字叫阿噗。牠跟別的恐龍不一樣，最喜歡吃甜甜的紅蘋果。',
+          '有一天，蘋果樹長得太高了，阿噗跳了三次都碰不到。這時一朵胖胖的白雲飄下來，輕輕托住牠的腳。',
+          '阿噗順利摘到兩顆大蘋果，立刻把比較大那顆分給白雲朋友。從那天起，牠們每次下課都一起分享點心！'
+        ],
+        quiz: {
+          q: '阿噗把比較大的蘋果分給誰？',
+          options: ['白雲朋友', '大野狼'],
+          answerIndex: 0
+        }
+      },
+      {
+        id: 'cloud',
+        emoji: '☁️',
+        title: '教室窗外的小白雲',
+        pages: [
+          '星期二的上午，有一朵小小、軟軟的白雲飄在教室窗戶外面，偷偷聽二年級的小朋友上課。',
+          '大家唱歌的時候，小白雲變成一隻開心的音符；大家安靜看書的時候，牠又變成一隻打呼嚕的小綿羊！',
+          '下課鐘響起，小白雲在操場天空比了一個愛心，好像在說：「你們今天表現超棒喔！」'
+        ],
+        quiz: {
+          q: '大家安靜看書時，小白雲變成什麼？',
+          options: ['小綿羊', '大烏龜'],
+          answerIndex: 0
+        }
+      },
+      {
+        id: 'firefly',
+        emoji: '✨',
+        title: '不想午休的小螢火蟲',
+        pages: [
+          '午休鐘響了，草叢裡有一隻叫閃閃的小螢火蟲，牠的屁股亮晶晶的，可是牠一點都不想閉眼睛。',
+          '老師說：「我們輕輕呼吸三口氣，一起去夢裡找星星好不好？」閃閃眨眨眼睛說：「好呀！」',
+          '一、二、三，慢慢吸氣、慢慢吐氣。閃閃打了一個大呵欠，燈光溫柔地閃了一下，就甜甜地睡著了。'
+        ],
+        quiz: {
+          q: '閃閃數了幾口呼吸才睡著？',
+          options: ['3 口', '10 口'],
+          answerIndex: 0
+        }
+      },
+      {
+        id: 'crab',
+        emoji: '🦀',
+        title: '尋找彩虹殼的寄居蟹',
+        pages: [
+          '海邊有一隻害羞的小寄居蟹，牠覺得自己的殼灰灰的不好看，決定出發去尋找傳說中的彩虹殼。',
+          '路上牠遇到好多漂亮的貝殼，可是不是太大就是太小，最後牠遇到一隻沒有殼的小蝸牛冷得發抖。',
+          '寄居蟹把自己的舊殼擦乾淨借給朋友，結果大家都稱讚牠的心比彩虹還要亮晶晶呢！'
+        ],
+        quiz: {
+          q: '寄居蟹後來把舊殼怎麼處理？',
+          options: ['擦乾淨借給小蝸牛', '丟到水裡'],
+          answerIndex: 0
+        }
+      }
+    ];
+
+    const JOKES = [
+      { emoji: '🦒', tag: '動物笑話', q: '為什麼長頸鹿的脖子那麼長？', a: '因為牠的腳太臭啦，要把頭抬高一點！' },
+      { emoji: '🐧', tag: '動物猜謎', q: '企鵝為什麼總是穿著黑白西裝？', a: '因為牠們的顏色是黑白的，拍彩色照片也一樣！' },
+      { emoji: '🍌', tag: '食物笑話', q: '什麼水果最容易跌倒？', a: '香蕉！因為牠每次都被別人踩到皮滑倒！' },
+      { emoji: '🐼', tag: '動物笑話', q: '熊貓一生最大的兩個願望是什麼？', a: '第一是把黑眼圈睡掉，第二是拍一張彩色照片！' },
+      { emoji: '🐸', tag: '猜謎時間', q: '青蛙為什麼一直「呱呱」叫？', a: '因為牠在跟大家介紹：我吃飽啦！我吃飽啦！' },
+      { emoji: '🐟', tag: '冷笑話', q: '魚在海裡為什麼不會打電話？', a: '因為水裡沒有「訊號」，只有「魚刺」！' },
+      { emoji: '🐢', tag: '動物猜謎', q: '烏龜和兔子又賽跑，這次烏龜為什麼秒贏？', a: '因為牠從山上「滾」下來啦！' },
+      { emoji: '🍦', tag: '食物笑話', q: '冰淇淋在太陽底下會變成什麼？', a: '變成「水」果口味的湯！' },
+      { emoji: '🐶', tag: '可愛猜謎', q: '什麼狗狗永遠不會叫，可是小朋友超愛吃？', a: '熱狗！' },
+      { emoji: '🦉', tag: '教室猜謎', q: '什麼動物最愛讀書？', a: '貓頭鷹！因為牠每天都在「閱讀（夜讀）」！' }
+    ];
+
+    const MUSIC_TRACKS = [
+      {
+        id: 'happy_break',
+        mood: '下課輕鬆聽',
+        title: '下課快樂歌',
+        desc: '叮咚叮咚的可愛木琴旋律，適合下課一起聽！',
+        emoji: '🎈',
+        tempo: 132,
+        wave: 'triangle',
+        notes: [
+          [523.25, 0.5], [659.25, 0.5], [783.99, 0.5], [659.25, 0.5],
+          [880.00, 0.5], [783.99, 0.5], [659.25, 1.0],
+          [587.33, 0.5], [659.25, 0.5], [783.99, 0.5], [587.33, 0.5],
+          [523.25, 1.5], [0, 0.5]
+        ]
+      },
+      {
+        id: 'clap_party',
+        mood: '拍手律動',
+        title: '拍手律動跳跳跳',
+        desc: '活潑彈跳的節奏，站起來伸個懶腰拍拍手！',
+        emoji: '🐒',
+        tempo: 146,
+        wave: 'sine',
+        notes: [
+          [392.00, 0.5], [523.25, 0.5], [523.25, 0.5], [659.25, 0.5],
+          [783.99, 0.5], [659.25, 0.5], [523.25, 1.0],
+          [440.00, 0.5], [587.33, 0.5], [659.25, 0.5], [587.33, 0.5],
+          [523.25, 1.0], [392.00, 0.5], [0, 0.5]
+        ]
+      },
+      {
+        id: 'reading_breeze',
+        mood: '安靜閱讀',
+        title: '微風吹過走廊',
+        desc: '柔柔暖暖的鋼琴音色，適合靜下心看繪本。',
+        emoji: '🍃',
+        tempo: 88,
+        wave: 'sine',
+        notes: [
+          [329.63, 1.0], [392.00, 1.0], [493.88, 1.5], [440.00, 0.5],
+          [392.00, 1.0], [329.63, 1.0], [293.66, 2.0],
+          [349.23, 1.0], [440.00, 1.0], [523.25, 1.5], [493.88, 0.5],
+          [440.00, 1.0], [392.00, 2.0], [0, 1.0]
+        ]
+      },
+      {
+        id: 'twinkle',
+        mood: '午休放鬆',
+        title: '小星星午休曲',
+        desc: '溫柔的旋律，想趴下來閉眼休息時聽剛剛好。',
+        emoji: '⭐',
+        tempo: 94,
+        wave: 'sine',
+        notes: [
+          [261.63, 1], [261.63, 1], [392.00, 1], [392.00, 1],
+          [440.00, 1], [440.00, 1], [392.00, 2],
+          [349.23, 1], [349.23, 1], [329.63, 1], [329.63, 1],
+          [293.66, 1], [293.66, 1], [261.63, 2]
+        ]
+      }
+    ];
+
+    const CHAT_QUICK_BUTTONS = [
+      { label: '我喜歡恐龍', text: '我最喜歡恐龍了！' },
+      { label: '今天下課好好玩', text: '今天下課超好玩的！' },
+      { label: '玩動物猜謎', text: '我們來玩動物猜謎吧！' },
+      { label: '看看教室窗外', text: '我看到窗外有白雲跟大樹' },
+      { label: '我不想講話', text: '我現在不想講話' }
+    ];
+
+
+    function showToast(text) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = text;
+      el.classList.remove('opacity-0', 'translate-y-4');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-4');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2000);
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function speakText(text, force = false) {
+      if (!force && !prefs.autoSpeak) return;
+      if (!('speechSynthesis' in window)) {
+        if (force) showToast('這個瀏覽器暫時不能唸聲音喔');
+        return;
+      }
+      try {
+        stopSpeech();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 0.96;
+        utter.pitch = 1.06;
+        const voices = window.speechSynthesis.getVoices();
+        const twVoice = voices.find(v => v.lang && v.lang.toLowerCase().includes('zh-tw'));
+        if (twVoice) utter.voice = twVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        if (force) showToast('目前沒辦法播放語音');
+      }
+    }
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playChime() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.28);
+      });
+    }
+
+    function stopMusic() {
+      isPlayingMusic = false;
+      if (musicTimer) {
+        clearTimeout(musicTimer);
+        musicTimer = null;
+      }
+      updateMusicUI();
+    }
+
+    function scheduleNextNote() {
+      if (!isPlayingMusic) return;
+      const track = MUSIC_TRACKS[currentTrackIdx];
+      const [freq, beats] = track.notes[noteStep % track.notes.length];
+      const beatMs = (60 / track.tempo) * 1000;
+      const durationSec = (beats * beatMs) / 1000;
+      const vol = Number(document.getElementById('musicVolume').value || 55) / 100 * 0.22;
+
+      if (freq > 0) {
+        const ctx = ensureAudioCtx();
+        if (ctx && vol > 0) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const now = ctx.currentTime;
+          osc.type = track.wave;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec * 0.92);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + durationSec);
+        }
+      }
+
+      noteStep = (noteStep + 1) % track.notes.length;
+      musicTimer = setTimeout(scheduleNextNote, beats * beatMs);
+    }
+
+    function startMusic() {
+      stopSpeech();
+      if (musicTimer) clearTimeout(musicTimer);
+      ensureAudioCtx();
+      isPlayingMusic = true;
+      updateMusicUI();
+      scheduleNextNote();
+      const track = MUSIC_TRACKS[currentTrackIdx];
+      const logKey = 'music:' + track.id;
+      if (canUseApi() && !loggedEventKeys.has(logKey)) {
+        loggedEventKeys.add(logKey);
+        logEvent('music', track.title, 0).catch(() => loggedEventKeys.delete(logKey));
+      }
+    }
+
+    function updateMusicUI() {
+      const track = MUSIC_TRACKS[currentTrackIdx];
+      document.getElementById('musicMoodLabel').textContent = track.mood;
+      document.getElementById('musicTitle').textContent = track.title;
+      document.getElementById('musicDesc').textContent = track.desc;
+      document.getElementById('musicPlayText').textContent = isPlayingMusic ? '暫停音樂' : '播放音樂';
+
+      const icon = document.getElementById('musicPlayIcon');
+      icon.setAttribute('data-lucide', isPlayingMusic ? 'pause' : 'play');
+
+      document.querySelectorAll('#visualizerBars .eq-bar').forEach(bar => {
+        bar.classList.toggle('eq-paused', !isPlayingMusic);
+      });
+
+      document.querySelectorAll('.track-btn').forEach(btn => {
+        const active = Number(btn.dataset.trackIdx) === currentTrackIdx;
+        btn.className = active
+          ? 'track-btn kid-btn flex items-center gap-3 rounded-2xl border-2 border-sky-400 bg-sky-50 p-3.5 text-left shadow-sm'
+          : 'track-btn kid-btn flex items-center gap-3 rounded-2xl border-2 border-stone-200 bg-white p-3.5 text-left hover:border-sky-200';
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chatMessages');
+      box.innerHTML = chatMessages.map((m, idx) => {
+        if (m.role === 'ai') {
+          return `
+            <div class="flex items-start gap-2.5">
+              <img src="${escapeHtml(AVATAR_DATA_URI)}" alt="${escapeHtml(nickname)}" class="h-8 w-8 shrink-0 rounded-full object-cover object-top bg-amber-50 border border-white shadow-sm" />
+              <div class="max-w-[82%]">
+                <div class="rounded-3xl rounded-tl-sm bg-white border border-orange-200/80 px-4 py-2.5 text-sm sm:text-base font-medium leading-relaxed text-slate-800 shadow-sm">${escapeHtml(m.text)}</div>
+                <button type="button" data-chat-speak="${escapeHtml(idx)}" class="chat-speak-btn mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold text-orange-600 hover:bg-orange-100">
+                  <i data-lucide="volume-2" class="h-3 w-3"></i>
+                  <span>唸給我聽</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex justify-end">
+            <div class="max-w-[82%] rounded-3xl rounded-tr-sm bg-orange-400 px-4 py-2.5 text-sm sm:text-base font-bold leading-relaxed text-white shadow-sm">${escapeHtml(m.text)}</div>
+          </div>
+        `;
+      }).join('');
+
+      box.querySelectorAll('.chat-speak-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = chatMessages[Number(btn.dataset.chatSpeak)];
+          if (item) speakText(item.text, true);
+        });
+      });
+
+      const qBox = document.getElementById('chatQuickButtons');
+      qBox.innerHTML = CHAT_QUICK_BUTTONS.map((q, i) => `
+        <button type="button" data-qidx="${escapeHtml(i)}" ${escapeHtml(chatSending ? 'disabled' : '')} class="quick-chat-btn kid-btn rounded-full border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-800 hover:bg-orange-100 disabled:opacity-40">${escapeHtml(q.label)}</button>
+      `).join('');
+      qBox.querySelectorAll('.quick-chat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const q = CHAT_QUICK_BUTTONS[Number(btn.dataset.qidx)];
+          if (q) sendChatMessage(q.text);
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderStorySelector() {
+      const box = document.getElementById('storySelector');
+      box.innerHTML = STORIES.map((s, idx) => {
+        const active = idx === currentStoryIdx;
+        return `
+          <button type="button" data-sidx="${escapeHtml(idx)}" class="story-select-btn kid-btn flex items-center gap-2 rounded-2xl border-2 px-3 py-2.5 text-left ${escapeHtml(active ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-sm' : 'border-stone-200 bg-white text-slate-700')}">
+            <span class="text-xl shrink-0">${escapeHtml(s.emoji)}</span>
+            <span class="text-xs sm:text-sm font-bold truncate">${escapeHtml(s.title)}</span>
+          </button>
+        `;
+      }).join('');
+      box.querySelectorAll('.story-select-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopSpeech();
+          currentStoryIdx = Number(btn.dataset.sidx);
+          currentStoryPage = 0;
+          renderStory();
+        });
+      });
+    }
+
+    function renderStory() {
+      renderStorySelector();
+      const s = STORIES[currentStoryIdx];
+      document.getElementById('storyEmoji').textContent = s.emoji;
+      document.getElementById('storyTitle').textContent = s.title;
+      document.getElementById('storyParagraph').textContent = s.pages[currentStoryPage];
+      document.getElementById('storyPageIndicator').textContent = `${currentStoryPage + 1} / ${s.pages.length}`;
+
+      document.getElementById('btnStoryPrev').disabled = currentStoryPage === 0;
+      document.getElementById('btnStoryPrev').classList.toggle('opacity-40', currentStoryPage === 0);
+      document.getElementById('btnStoryNext').textContent = currentStoryPage === s.pages.length - 1 ? '再看一次' : '下一頁';
+
+      const quizBox = document.getElementById('storyQuizBox');
+      const feedback = document.getElementById('storyQuizFeedback');
+      feedback.classList.add('hidden');
+      if (currentStoryPage === s.pages.length - 1) {
+        quizBox.classList.remove('hidden');
+        document.getElementById('storyQuizQuestion').textContent = s.quiz.q;
+        const choices = document.getElementById('storyQuizChoices');
+        choices.innerHTML = s.quiz.options.map((opt, idx) => `
+          <button type="button" data-qopt="${escapeHtml(idx)}" class="quiz-opt kid-btn rounded-xl border-2 border-amber-200 bg-white px-3 py-2 text-sm font-bold text-slate-800 hover:bg-amber-100">${escapeHtml(opt)}</button>
+        `).join('');
+        choices.querySelectorAll('.quiz-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const picked = Number(btn.dataset.qopt);
+            feedback.classList.remove('hidden');
+            if (picked === s.quiz.answerIndex) {
+              feedback.className = 'mt-2 text-xs font-bold text-emerald-700';
+              feedback.textContent = '太厲害了，你聽得好認真！';
+              playChime();
+              void addStar('故事答對啦！收集到 1 顆星星', 'story', s.title, 'story:' + s.id);
+            } else {
+              feedback.className = 'mt-2 text-xs font-bold text-amber-700';
+              feedback.textContent = '差一點點喔，再想想看另一個答案！';
+            }
+          });
+        });
+      } else {
+        quizBox.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderMusicTracks() {
+      const box = document.getElementById('musicTrackList');
+      box.innerHTML = MUSIC_TRACKS.map((t, idx) => `
+        <button type="button" data-track-idx="${escapeHtml(idx)}" class="track-btn kid-btn flex items-center gap-3 rounded-2xl border-2 border-stone-200 bg-white p-3.5 text-left">
+          <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-2xl">${escapeHtml(t.emoji)}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-black text-slate-900 truncate">${escapeHtml(t.title)}</div>
+            <div class="text-xs font-medium text-slate-500 truncate">${escapeHtml(t.mood)}</div>
+          </div>
+        </button>
+      `).join('');
+      box.querySelectorAll('.track-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentTrackIdx = Number(btn.dataset.trackIdx);
+          noteStep = 0;
+          startMusic();
+        });
+      });
+    }
+
+    function renderJoke(autoSpeakNow) {
+      const j = JOKES[currentJokeIdx];
+      document.getElementById('jokeCounter').textContent = `${currentJokeIdx + 1} / ${JOKES.length}`;
+      document.getElementById('jokeEmoji').textContent = j.emoji;
+      document.getElementById('jokeTag').textContent = j.tag;
+      document.getElementById('jokeQuestion').textContent = j.q;
+      document.getElementById('jokeAnswerText').textContent = j.a;
+      document.getElementById('jokeAnswerBox').classList.add('hidden');
+      document.getElementById('btnRevealJoke').classList.remove('hidden');
+      if (autoSpeakNow) speakText(j.q);
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.theme-pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyTheme(btn.dataset.themePick, { sync: true });
+        });
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', () => logoutStudent());
+      document.getElementById('btnGoHome').addEventListener('click', () => {
+        stopSpeech();
+        switchView('home');
+      });
+      document.querySelectorAll('.nav-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopSpeech();
+          switchView(btn.dataset.nav);
+        });
+      });
+      document.querySelectorAll('[data-back]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopSpeech();
+          switchView('home');
+        });
+      });
+      document.getElementById('btnEnterQuiet').addEventListener('click', () => switchView('quiet'));
+      document.getElementById('btnLeaveQuiet').addEventListener('click', () => switchView('home'));
+
+      document.getElementById('btnHomeSpeakGreeting').addEventListener('click', () => {
+        speakText('嗨，' + studentName + '！我是' + nickname + '，下課想聊天、聽故事、放音樂，還是聽笑話呢？', true);
+      });
+
+      document.getElementById('btnToggleVoice').addEventListener('click', () => {
+        prefs.autoSpeak = !prefs.autoSpeak;
+        if (!prefs.autoSpeak) stopSpeech();
+        savePrefs();
+        renderIdentity();
+        showToast(prefs.autoSpeak ? '已開啟自動唸給我聽' : '已關閉自動唸給我聽');
+      });
+
+      document.getElementById('chatForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (chatSending) return;
+        const input = document.getElementById('chatInput');
+        const value = input.value;
+        input.value = '';
+        void sendChatMessage(value);
+      });
+      document.getElementById('btnResetChat').addEventListener('click', () => {
+        stopSpeech();
+        chatMessages = [];
+        chatHasOnlyGreeting = false;
+        initChat();
+      });
+
+      document.getElementById('btnStoryPrev').addEventListener('click', () => {
+        if (currentStoryPage > 0) {
+          stopSpeech();
+          currentStoryPage -= 1;
+          renderStory();
+        }
+      });
+      document.getElementById('btnStoryNext').addEventListener('click', () => {
+        const s = STORIES[currentStoryIdx];
+        stopSpeech();
+        currentStoryPage = currentStoryPage < s.pages.length - 1 ? currentStoryPage + 1 : 0;
+        renderStory();
+      });
+      document.getElementById('btnStoryReadAloud').addEventListener('click', () => {
+        const s = STORIES[currentStoryIdx];
+        speakText(s.pages[currentStoryPage], true);
+      });
+
+      document.getElementById('btnMusicPlayPause').addEventListener('click', () => {
+        if (isPlayingMusic) stopMusic();
+        else startMusic();
+      });
+      document.getElementById('btnMusicStop').addEventListener('click', () => {
+        stopMusic();
+        noteStep = 0;
+      });
+
+      document.getElementById('btnRevealJoke').addEventListener('click', () => {
+        const j = JOKES[currentJokeIdx];
+        document.getElementById('jokeAnswerBox').classList.remove('hidden');
+        document.getElementById('btnRevealJoke').classList.add('hidden');
+        playChime();
+        speakText(j.a);
+        void addStar('哈哈！收集到 1 顆笑聲星星', 'joke', j.q, 'joke:' + currentJokeIdx);
+      });
+      document.getElementById('btnReadJoke').addEventListener('click', () => {
+        const j = JOKES[currentJokeIdx];
+        const revealed = !document.getElementById('jokeAnswerBox').classList.contains('hidden');
+        speakText(revealed ? j.q + ' ' + j.a : j.q, true);
+      });
+      document.getElementById('btnNextJoke').addEventListener('click', () => {
+        stopSpeech();
+        currentJokeIdx = (currentJokeIdx + 1) % JOKES.length;
+        renderJoke(false);
+      });
+
+    }
+
+    // === 麥克風與視訊鏡頭模組（依設備自動偵測引導）===
+    let mediaStream = null;
+    let isCameraOn = false;
+    let isListeningMic = false;
+    let speechRec = null;
+    let lastGuideAction = 'mic'; // 'mic' | 'cam'
+    let guideSelectedOs = 'desktop';
+
+    function detectDeviceInfo() {
+      const ua = navigator.userAgent || '';
+      const isIPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+      if (/iPhone|iPad|iPod/i.test(ua) || isIPadOS) {
+        return { key: 'ios', label: /iPad/i.test(ua) || isIPadOS ? 'iPad' : 'iPhone', icon: 'tablet' };
+      }
+      if (/Android/i.test(ua)) {
+        return { key: 'android', label: /Mobile/i.test(ua) ? 'Android 手機' : 'Android 平板', icon: 'tablet-smartphone' };
+      }
+      if (/Macintosh|Mac OS X/i.test(ua)) {
+        return { key: 'mac', label: 'Mac 電腦', icon: 'laptop' };
+      }
+      if (/CrOS/i.test(ua)) {
+        return { key: 'desktop', label: 'Chromebook', icon: 'laptop' };
+      }
+      if (/Windows/i.test(ua)) {
+        return { key: 'desktop', label: 'Windows 電腦', icon: 'monitor' };
+      }
+      return { key: 'desktop', label: '電腦瀏覽器', icon: 'monitor' };
+    }
+
+    const DEVICE_GUIDE_STEPS = {
+      desktop: [
+        '看網頁最上面網址列的左邊，點一下小小的「鎖頭」或「調整」圖示。',
+        '找到「麥克風」與「相機」，把它們都切換成「允許」。',
+        '關掉小視窗後，按一下「我開好了，再試一次！」就可以囉。'
+      ],
+      ios: [
+        '點網址列左邊的「AA」或「設定小圖示」。',
+        '點選裡面的「網站設定」。',
+        '把「麥克風」和「相機」都改成「允許」，再回來按重試！'
+      ],
+      android: [
+        '點 Chrome 網址列左邊的小鎖頭或設定圖示。',
+        '點進去選「權限」。',
+        '打開「麥克風」和「相機」的開關，再按重試就完成了！'
+      ],
+      mac: [
+        '點網址列左邊的「鎖頭／設定圖示」，把「麥克風」與「相機」改成「允許」。',
+        '如果還是不能用，請老師幫忙打開「系統設定 → 隱私權與安全性」，允許瀏覽器使用麥克風與相機。',
+        '設定好後按一下「我開好了，再試一次！」。'
+      ]
+    };
+
+    function updateDeviceStatusBar() {
+      const info = detectDeviceInfo();
+      guideSelectedOs = info.key;
+      const dot = document.getElementById('deviceStatusDot');
+      const txt = document.getElementById('deviceStatusText');
+      const hasMedia = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      if (isCameraOn && isListeningMic) {
+        dot.className = 'inline-block h-2 w-2 rounded-full bg-emerald-500';
+        txt.textContent = info.label + '：麥克風與鏡頭開啟中';
+      } else if (isCameraOn) {
+        dot.className = 'inline-block h-2 w-2 rounded-full bg-emerald-500';
+        txt.textContent = info.label + '：視訊鏡頭開啟中';
+      } else if (isListeningMic) {
+        dot.className = 'inline-block h-2 w-2 rounded-full bg-rose-500';
+        txt.textContent = info.label + '：正在聽你說話喔…';
+      } else if (hasMedia) {
+        dot.className = 'inline-block h-2 w-2 rounded-full bg-sky-400';
+        txt.textContent = '偵測到 ' + info.label + '（可開麥克風與鏡頭）';
+      } else {
+        dot.className = 'inline-block h-2 w-2 rounded-full bg-amber-400';
+        txt.textContent = '偵測到 ' + info.label + '（點右邊看開啟方法）';
+      }
+    }
+
+    function renderGuideSteps(osKey) {
+      guideSelectedOs = osKey;
+      document.querySelectorAll('.guide-os-btn').forEach(btn => {
+        const active = btn.dataset.os === osKey;
+        btn.className = active
+          ? 'guide-os-btn rounded-lg border border-sky-500 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-800'
+          : 'guide-os-btn rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-500 hover:bg-stone-50';
+      });
+      const steps = DEVICE_GUIDE_STEPS[osKey] || DEVICE_GUIDE_STEPS.desktop;
+      document.getElementById('guideStepsList').innerHTML = steps.map(s => `<li>${escapeHtml(s)}</li>`).join('');
+    }
+
+    function openDeviceGuide(action, reasonMsg) {
+      lastGuideAction = action || 'mic';
+      const info = detectDeviceInfo();
+      document.getElementById('guideTitle').textContent = action === 'cam' ? '一起打開視訊鏡頭' : '一起打開麥克風';
+      document.getElementById('guideDetectedLabel').textContent = '偵測到你的設備：' + info.label;
+      document.getElementById('guideDeviceIcon').setAttribute('data-lucide', info.icon);
+      document.getElementById('guideReasonBanner').textContent =
+        reasonMsg || '需要按一下「允許」，才能在本機預覽鏡頭，或用語音聊天喔！不懂的話可以請老師幫忙。';
+      renderGuideSteps(info.key);
+      const modal = document.getElementById('deviceGuideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDeviceGuide() {
+      const modal = document.getElementById('deviceGuideModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function explainMediaError(err, action) {
+      const target = action === 'cam' ? '視訊鏡頭' : '麥克風';
+      if (!err) return '目前沒辦法打開' + target + '，請照下面步驟試試看。';
+      const name = err.name || '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        return target + '的權限還沒打開喔！可以照下面的步驟按「允許」。';
+      }
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        return '這台設備好像還沒接上' + target + '喔！可以請老師幫忙看看，或先用大按鈕玩。';
+      }
+      if (name === 'NotReadableError' || name === 'TrackStartError') {
+        return target + '正被別的程式使用中，請先把其他程式關掉再試一次喔。';
+      }
+      return '預覽視窗或瀏覽器暫時不能直接開' + target + '，到教室正式網頁後可以照下面步驟開啟！';
+    }
+
+    function stopCamera() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      isCameraOn = false;
+      const vid = document.getElementById('kidCameraVideo');
+      const badge = document.getElementById('camLiveBadge');
+      const camText = document.getElementById('camHomeText');
+      const camIcon = document.getElementById('camHomeIcon');
+      const camBtn = document.getElementById('btnToggleCamHome');
+      if (vid) {
+        vid.srcObject = null;
+        vid.classList.add('hidden');
+      }
+      if (badge) badge.classList.add('hidden');
+      if (camText) camText.textContent = '開視訊鏡頭';
+      if (camIcon) camIcon.setAttribute('data-lucide', 'video');
+      if (camBtn) {
+        camBtn.classList.remove('bg-emerald-500', 'text-white', 'border-emerald-600');
+        camBtn.classList.add('bg-sky-50', 'text-sky-700', 'border-sky-200');
+      }
+      updateDeviceStatusBar();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function toggleCamera() {
+      if (isCameraOn) {
+        stopCamera();
+        showToast('已關掉視訊鏡頭');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        openDeviceGuide('cam', '目前這個預覽環境沒有開放視訊權限，在真實裝置上可以照下面步驟打開。');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        mediaStream = stream;
+        isCameraOn = true;
+        const vid = document.getElementById('kidCameraVideo');
+        vid.srcObject = stream;
+        vid.classList.remove('hidden');
+        document.getElementById('camLiveBadge').classList.remove('hidden');
+        document.getElementById('camHomeText').textContent = '關掉鏡頭';
+        document.getElementById('camHomeIcon').setAttribute('data-lucide', 'video-off');
+        const camBtn = document.getElementById('btnToggleCamHome');
+        camBtn.classList.remove('bg-sky-50', 'text-sky-700', 'border-sky-200');
+        camBtn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
+        updateDeviceStatusBar();
+        showToast('鏡頭打開囉！只在這台裝置預覽，不會錄影。');
+        if (window.lucide) lucide.createIcons();
+      } catch (err) {
+        openDeviceGuide('cam', explainMediaError(err, 'cam'));
+      }
+    }
+
+    function updateMicButtonsUI() {
+      const homeBtn = document.getElementById('btnToggleMicHome');
+      const homeText = document.getElementById('micHomeText');
+      const chatBtn = document.getElementById('btnChatMic');
+      if (isListeningMic) {
+        homeBtn.classList.add('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
+        homeBtn.classList.remove('bg-rose-50', 'text-rose-700', 'border-rose-200');
+        homeText.textContent = '我正在聽…點一下停止';
+        if (chatBtn) {
+          chatBtn.classList.add('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
+          chatBtn.classList.remove('bg-rose-50', 'text-rose-600', 'border-rose-200');
+        }
+      } else {
+        homeBtn.classList.remove('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
+        homeBtn.classList.add('bg-rose-50', 'text-rose-700', 'border-rose-200');
+        homeText.textContent = '用說的聊天';
+        if (chatBtn) {
+          chatBtn.classList.remove('mic-listening', 'bg-rose-500', 'text-white', 'border-rose-600');
+          chatBtn.classList.add('bg-rose-50', 'text-rose-600', 'border-rose-200');
+        }
+      }
+      updateDeviceStatusBar();
+    }
+
+    function stopMicListening() {
+      if (speechRec) {
+        try { speechRec.stop(); } catch (e) {}
+        speechRec = null;
+      }
+      isListeningMic = false;
+      updateMicButtonsUI();
+    }
+
+    async function toggleMicListening(switchToChatAfter) {
+      if (isListeningMic) {
+        stopMicListening();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        openDeviceGuide('mic', '目前這個預覽環境沒有開放麥克風權限，在真實裝置上可以照下面步驟打開。');
+        return;
+      }
+      try {
+        const testStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        testStream.getTracks().forEach(t => t.stop());
+      } catch (err) {
+        openDeviceGuide('mic', explainMediaError(err, 'mic'));
+        return;
+      }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('麥克風已就緒，但此瀏覽器暫不支援語音轉文字');
+        return;
+      }
+
+      try {
+        stopSpeech();
+        speechRec = new SpeechRec();
+        speechRec.lang = 'zh-TW';
+        speechRec.interimResults = false;
+        speechRec.maxAlternatives = 1;
+        speechRec.onstart = () => {
+          isListeningMic = true;
+          updateMicButtonsUI();
+          showToast('開始聽你說話囉！');
+        };
+        speechRec.onresult = (event) => {
+          if (!isListeningMic) return;
+          const transcript = event.results && event.results[0] && event.results[0][0]
+            ? event.results[0][0].transcript.trim()
+            : '';
+          if (transcript) {
+            if (switchToChatAfter && currentView !== 'chat') switchView('chat');
+            void sendChatMessage(transcript);
+          }
+        };
+        speechRec.onerror = (event) => {
+          isListeningMic = false;
+          updateMicButtonsUI();
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            openDeviceGuide('mic', '麥克風權限被擋住了，可以照下面步驟按「允許」。');
+          } else {
+            showToast('沒有聽清楚喔，再試一次吧！');
+          }
+        };
+        speechRec.onend = () => {
+          isListeningMic = false;
+          updateMicButtonsUI();
+        };
+        speechRec.start();
+      } catch (e) {
+        isListeningMic = false;
+        updateMicButtonsUI();
+        openDeviceGuide('mic', explainMediaError(e, 'mic'));
+      }
+    }
+
+    window.addEventListener('pagehide', () => {
+      stopCameraAndMic();
+      // 共用裝置安全：離開頁面即清除小奇工作階段（不登出 Google 本身）。
+      clearStoredSession();
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) logoutStudent('請用自己的學生帳號（學校信箱）重新登入。');
+      else if (!studentSession) showLoginView();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopCameraAndMic();
+    });
+    document.getElementById('btnToggleCamHome').addEventListener('click', toggleCamera);
+    document.getElementById('btnToggleMicHome').addEventListener('click', () => toggleMicListening(true));
+    document.getElementById('btnChatMic').addEventListener('click', () => toggleMicListening(false));
+    document.getElementById('btnOpenDeviceGuide').addEventListener('click', () => openDeviceGuide('mic'));
+    document.getElementById('btnCloseDeviceGuide').addEventListener('click', closeDeviceGuide);
+    document.getElementById('btnGuideOk').addEventListener('click', closeDeviceGuide);
+    document.getElementById('btnGuideRetry').addEventListener('click', () => {
+      closeDeviceGuide();
+      if (lastGuideAction === 'cam') toggleCamera();
+      else toggleMicListening(currentView === 'home');
+    });
+    document.querySelectorAll('.guide-os-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderGuideSteps(btn.dataset.os));
+    });
+
+
+    bindEvents();
+    renderIdentity();
+    updateDeviceStatusBar();
+    if (window.lucide) lucide.createIcons();
+    if (canUseApi()) {
+      setLoginStatus('正在確認你的登入，請等一下…');
+      initGoogleLogin();
+      void loadStudent().then((loaded) => {
+        if (loaded) showAppView();
+        else logoutStudent('登入已經失效了，請用自己的學生帳號（學校信箱）重新登入。');
+      });
+    } else {
+      showLoginView();
+    }
+  </script>
+</body>
+</html>
