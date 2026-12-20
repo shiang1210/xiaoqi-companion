@@ -6,9 +6,9 @@
   <meta name="referrer" content="no-referrer" />
   <title>老師主控台｜二年級班級小夥伴</title>
   <script>
-    // ===== 小奇小夥伴老師端 v1.5.0（2026-12-20）=====
+    // ===== 小奇小夥伴老師端 v1.6.0（2026-12-20）=====
     // APP_VERSION 必須與 kid.html、Code.gs 一致，變更紀錄見 CHANGELOG.md。
-    const APP_VERSION='1.5.0';
+    const APP_VERSION='1.6.0';
     const BUILD_DATE='2026-12-20';
     // ===== 部署設定區（部署前請改這兩行，不要把密碼或密鑰寫在這裡）=====
     const GAS_API_URL='https://script.google.com/macros/s/AKfycbz4ApWXdIvTMYpE1DKWHOr34HLR7u3cnpEUYnQP06s8tYEno1hbVFqyBxorogfxTfAS-Q/exec';
@@ -136,7 +136,7 @@
       <p class="mt-5 text-sm leading-relaxed text-slate-500">
         只有後端管理者白名單內的 Google 帳號能登入；白名單只存在 Apps Script 指令碼屬性，不在這個公開頁面裡。登入憑證只送後端驗證、不儲存；工作階段只保留在目前分頁。
       </p>
-      <p class="mt-4 text-center"><span class="version-chip" id="loginVersionLabel">老師端 v1.5.0・後端查詢中…</span></p>
+      <p class="mt-4 text-center"><span class="version-chip" id="loginVersionLabel">老師端 v1.6.0・後端查詢中…</span></p>
     </div>
   </section>
 
@@ -151,7 +151,7 @@
           <div>
             <h1 class="text-2xl font-black tracking-tight text-slate-900">老師主控台</h1>
             <p class="text-base font-medium text-slate-600">管理學生帳號（學校信箱）、小朋友連結與對話紀錄</p>
-            <p class="mt-1.5"><span class="version-chip" id="appVersionLabel">老師端 v1.5.0・後端查詢中…</span></p>
+            <p class="mt-1.5"><span class="version-chip" id="appVersionLabel">老師端 v1.6.0・後端查詢中…</span></p>
           </div>
         </div>
 
@@ -300,6 +300,10 @@
                 <p class="mt-0.5 text-sm text-slate-500" id="viewerStudentMeta"></p>
               </div>
               <div class="flex items-center gap-2">
+                <button type="button" id="btnExportResearch" class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700 hover:bg-emerald-100">
+                  <i data-lucide="flask-conical" class="h-3.5 w-3.5"></i>
+                  <span>匯出研究資料</span>
+                </button>
                 <button type="button" id="btnCopyTranscript" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
                   <i data-lucide="clipboard-copy" class="h-3.5 w-3.5"></i>
                   <span>複製對話</span>
@@ -1377,6 +1381,66 @@
       showToast('已匯出 CSV，請妥善保管，勿外流');
     }
 
+
+    // 研究資料匯出（v1.6.0）：全部座號 live_session 一筆一列，
+    // 只含 studentCode/sessionId/時間/時長/回合/標記/摘要，
+    // 不含姓名、信箱、sub、逐字稿，方便後續研究分析分辨學生。
+    function buildResearchRows() {
+      const rows = [];
+      (data.students || []).forEach(stu => {
+        const code = 'S0' + stu.seat;
+        (Array.isArray(stu.messages) ? stu.messages : []).forEach(m => {
+          const live = parseLiveSession(m);
+          if (live) {
+            rows.push([
+              live.studentCode || code,
+              live.sessionId || '',
+              live.startedAt || '',
+              live.endedAt || '',
+              Number(live.durationSec) || 0,
+              Number(live.turns) || 0,
+              live.attention ? 'true' : 'false',
+              live.summaryOk ? 'true' : 'false',
+              String(live.summary || '')
+            ]);
+          } else if (m.eventType === 'live_summary') {
+            rows.push([code, '', '', m.time || '', 0, 0, 'false', 'true',
+              String(m.text || '').replace(/^語音對談摘要：/, '')]);
+          }
+        });
+      });
+      return rows;
+    }
+
+    function exportResearchCsv() {
+      const rows = buildResearchRows();
+      if (!rows.length) {
+        showToast('目前還沒有語音對談紀錄可以匯出。');
+        return;
+      }
+      const confirmed = window.confirm(
+        '匯出研究資料：全部座號的語音對談摘要，一筆一列。\n\n'
+        + '只含學生代碼（S01–S08）、sessionId、時間、時長、回合數與摘要，'
+        + '不含姓名、信箱或逐字稿。確定要下載嗎？'
+      );
+      if (!confirmed) return;
+      const headers = ['studentCode', 'sessionId', 'startedAt', 'endedAt',
+        'durationSec', 'turns', 'attention', 'summaryOk', 'summary'];
+      const csv = '\uFEFF' + [headers].concat(rows)
+        .map(row => row.map(csvCell).join(','))
+        .join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '小奇語音對談_研究資料.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出研究資料（' + rows.length + ' 筆）');
+    }
+
     async function refreshWithToast() {
       if (busy) return;
       busy = true;
@@ -1541,6 +1605,7 @@
 
       on('btnClearStudentChat', 'click', clearStudentChat);
       on('btnExportCsv', 'click', exportCsv);
+      on('btnExportResearch', 'click', exportResearchCsv);
     }
 
     bindEvents();
