@@ -355,11 +355,15 @@
           <div id="chatMessages" class="chat-scroll flex-1 overflow-y-auto p-4 space-y-3 bg-orange-50/30" aria-live="polite"></div>
 
           <div class="border-t border-orange-100 bg-white px-3 pt-2.5 pb-2">
-            <p class="text-[11px] font-bold text-slate-400 mb-1.5">不用打字，直接點按鈕聊天：</p>
+            <p class="text-[11px] font-bold text-slate-400 mb-1.5">不用打字，直接點按鈕聊天；拍照問功課的照片只用來回答問題，不會保存喔。</p>
             <div class="flex flex-wrap gap-1.5" id="chatQuickButtons"></div>
           </div>
 
           <form id="chatForm" class="flex items-center gap-2 border-t border-stone-100 bg-stone-50/70 p-2.5">
+            <button type="button" id="btnChatPhoto" class="kid-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-100" aria-label="拍照問功課" title="拍照問功課（照片只用來回答問題，不會保存）">
+              <i data-lucide="camera" class="h-4 w-4"></i>
+            </button>
+            <input id="chatPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" aria-label="選擇功課照片" />
             <button type="button" id="btnChatMic" class="kid-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" aria-label="用說的輸入" title="用說的跟我聊">
               <i data-lucide="mic" class="h-4 w-4" id="micChatIcon"></i>
             </button>
@@ -1090,6 +1094,75 @@
       sendBtn.disabled = chatSending;
       sendBtn.classList.toggle('opacity-40', chatSending);
       document.querySelectorAll('.quick-chat-btn').forEach(btn => { btn.disabled = chatSending; });
+      const photoBtn = document.getElementById('btnChatPhoto');
+      if (photoBtn) photoBtn.disabled = chatSending;
+    }
+
+
+    // 拍照問功課：前端壓縮（最長邊約 1024px、JPEG）後送後端；
+    // 照片只用來回答問題，不保存、不寫入任何 storage。
+    function compressPhotoToJpeg(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxSide = 1024;
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          } catch (e) { URL.revokeObjectURL(url); reject(e); }
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('照片讀取失敗')); };
+        img.src = url;
+      });
+    }
+
+    async function sendPhotoQuestion(file) {
+      if (!file || chatSending) return;
+      if (!canUseApi()) { showToast('請先用老師設定的學生帳號登入喔'); return; }
+      let dataUrl;
+      try {
+        dataUrl = await compressPhotoToJpeg(file);
+      } catch (e) {
+        showToast('這張照片讀不到，換一張試試看');
+        return;
+      }
+      chatMessages.push({ role: 'kid', text: '我拍了功課照片，想問這一題。', image: dataUrl, time: nowClock() });
+      chatHasOnlyGreeting = false;
+      chatSending = true;
+      const pending = { role: 'ai', text: nickname + '正在看題目…', time: nowClock(), pending: true };
+      chatMessages.push(pending);
+      renderChat();
+      setChatSendingUI();
+      try {
+        const data = await apiPost('photoQuestion', {
+          mimeType: 'image/jpeg',
+          imageBase64: dataUrl.replace(/^data:image\/jpeg;base64,/, '')
+        });
+        const idx = chatMessages.indexOf(pending);
+        if (idx >= 0) chatMessages.splice(idx, 1);
+        const reply = String(data.reply || '我們一起慢慢看這一題。').slice(0, 1000);
+        chatMessages.push({ role: 'ai', text: reply, time: String(data.time || nowClock()) });
+        if (data.stars !== undefined) setStars(data.stars);
+        renderChat();
+        speakText(reply);
+      } catch (e) {
+        const idx = chatMessages.indexOf(pending);
+        if (idx >= 0) chatMessages.splice(idx, 1);
+        chatMessages.push({ role: 'ai', text: '哎呀，照片沒有傳成功。檢查網路後，再拍一次好嗎？', time: nowClock() });
+        renderChat();
+        showToast('拍照問功課沒有成功，請再試一次');
+      } finally {
+        chatSending = false;
+        renderChat();
+        setChatSendingUI();
+        updateConnectionUI();
+      }
     }
 
     async function sendChatMessage(text) {
@@ -1520,9 +1593,11 @@
             </div>
           `;
         }
+        const imgHtml = (typeof m.image === 'string' && /^data:image\/(jpeg|png);base64,/.test(m.image))
+          ? `<img src="${escapeHtml(m.image)}" alt="功課照片預覽" class="mb-1.5 max-h-44 w-auto rounded-2xl border border-white/60" />` : '';
         return `
           <div class="flex justify-end">
-            <div class="max-w-[82%] rounded-3xl rounded-tr-sm bg-orange-400 px-4 py-2.5 text-sm sm:text-base font-bold leading-relaxed text-white shadow-sm">${escapeHtml(m.text)}</div>
+            <div class="max-w-[82%] rounded-3xl rounded-tr-sm bg-orange-400 px-4 py-2.5 text-sm sm:text-base font-bold leading-relaxed text-white shadow-sm">${imgHtml}<div>${escapeHtml(m.text)}</div></div>
           </div>
         `;
       }).join('');
@@ -2362,6 +2437,15 @@
     document.getElementById('btnToggleCamHome').addEventListener('click', toggleCamera);
     document.getElementById('btnToggleMicHome').addEventListener('click', () => toggleMicListening(true));
     document.getElementById('btnChatMic').addEventListener('click', () => toggleMicListening(false));
+    document.getElementById('btnChatPhoto').addEventListener('click', () => {
+      showToast('只拍題目就好，不要拍到臉和名字喔。照片只用來回答問題，不會保存。');
+      document.getElementById('chatPhotoInput').click();
+    });
+    document.getElementById('chatPhotoInput').addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (file) void sendPhotoQuestion(file);
+    });
     document.getElementById('btnOpenDeviceGuide').addEventListener('click', () => openDeviceGuide('mic'));
     document.getElementById('btnCloseDeviceGuide').addEventListener('click', closeDeviceGuide);
     document.getElementById('btnGuideOk').addEventListener('click', closeDeviceGuide);
