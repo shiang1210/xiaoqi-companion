@@ -6,6 +6,10 @@
   <meta name="referrer" content="no-referrer" />
   <title>老師主控台｜二年級班級小夥伴</title>
   <script>
+    // ===== 小奇小夥伴老師端 v1.5.0（2026-12-20）=====
+    // APP_VERSION 必須與 kid.html、Code.gs 一致，變更紀錄見 CHANGELOG.md。
+    const APP_VERSION='1.5.0';
+    const BUILD_DATE='2026-12-20';
     // ===== 部署設定區（部署前請改這兩行，不要把密碼或密鑰寫在這裡）=====
     const GAS_API_URL='https://script.google.com/macros/s/AKfycbz4ApWXdIvTMYpE1DKWHOr34HLR7u3cnpEUYnQP06s8tYEno1hbVFqyBxorogfxTfAS-Q/exec';
     const KID_BASE_URL='https://shiang1210.github.io/xiaoqi-companion/kid.html';
@@ -15,16 +19,73 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    :root { color-scheme: light; }
-    body {
-      font-family: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
-      background: #F6F8FB;
-      color: #1E293B;
+    :root {
+      color-scheme: light;
+      /* Android 17 / Material 3 Expressive 明亮色票 */
+      --md-primary: #0B57D0;
+      --md-on-primary: #FFFFFF;
+      --md-primary-container: #D3E3FD;
+      --md-on-primary-container: #041E49;
+      --md-secondary-container: #C2E7FF;
+      --md-tertiary-container: #C4EED0;
+      --md-surface: #FFFFFF;
+      --md-surface-container: #F0F4F9;
+      --md-on-surface: #1F1F1F;
+      --md-on-surface-variant: #444746;
+      --md-outline-variant: #C4C7C5;
+      --md-error-container: #F9DEDC;
     }
+    html { font-size: 17px; }
+    body {
+      font-family: "Roboto", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      font-size: 17px;
+      line-height: 1.42;
+      background: linear-gradient(180deg, #EAF2FE 0%, #F2FBF6 55%, #FFF8EC 100%);
+      background-attachment: fixed;
+      color: var(--md-on-surface);
+    }
+    /* 字級放大、行距收緊（v1.5.0）：內文 17px 起，輔助文字不小於 13px */
+    .text-sm { font-size: 15px !important; line-height: 1.42 !important; }
+    .text-base { font-size: 17px !important; line-height: 1.42 !important; }
+    .text-lg { font-size: 20px !important; line-height: 1.38 !important; }
+    .text-xl { font-size: 24px !important; line-height: 1.35 !important; }
+    .text-2xl { font-size: 32px !important; line-height: 1.3 !important; }
+    .leading-relaxed { line-height: 1.45 !important; }
+    .chat-text { font-size: 17px; line-height: 1.45; }
+    /* Material 3：大圓角、膠囊按鈕、tonal 容器、柔和陰影 */
+    .rounded-2xl { border-radius: 24px !important; }
+    .rounded-3xl { border-radius: 28px !important; }
+    .rounded-xl { border-radius: 18px !important; }
+    .rounded-lg { border-radius: 14px !important; }
+    button:not(.select-chat-btn) { border-radius: 999px !important; }
+    button { font-size: 15px; line-height: 1.4; }
+    input, select { font-size: 16px !important; line-height: 1.4; border-radius: 14px !important; }
+    .shadow-sm { box-shadow: 0 2px 12px rgba(11, 87, 208, 0.09) !important; }
+    .bg-indigo-600 { background-color: var(--md-primary) !important; }
+    .hover\:bg-indigo-700:hover { background-color: #0842A0 !important; }
+    .bg-indigo-50 { background-color: var(--md-primary-container) !important; }
+    .text-indigo-700, .text-indigo-600 { color: var(--md-primary) !important; }
+    .border-indigo-200, .border-indigo-100, .border-indigo-300 { border-color: #A8C7FA !important; }
+    .focus\:border-indigo-500:focus, .focus\:border-indigo-400:focus { border-color: var(--md-primary) !important; }
     .tab-btn-active {
-      background-color: #FFFFFF;
-      color: #0F172A;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      background-color: var(--md-primary-container) !important;
+      color: var(--md-on-primary-container) !important;
+      box-shadow: none;
+    }
+    .version-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--md-secondary-container); color: var(--md-on-primary-container);
+      border-radius: 999px; padding: 4px 12px;
+      font-size: 14px; font-weight: 700; line-height: 1.4;
+    }
+    .live-summary-card {
+      background: linear-gradient(135deg, #E8F0FE 0%, #E6F4EA 100%);
+      border: 1.5px solid #A8C7FA; border-radius: 24px;
+      padding: 14px 18px; box-shadow: 0 2px 12px rgba(11, 87, 208, 0.10);
+    }
+    .live-summary-card.attention {
+      background: linear-gradient(135deg, #FEF7E0 0%, #FCE8E6 100%);
+      border-color: #F9AB78;
     }
     .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
     .scroll-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
@@ -51,15 +112,15 @@
 <body class="min-h-screen antialiased">
 
   <!-- 老師登入畫面：登入成功並取得後端資料前，不顯示任何學生資料 -->
-  <section id="loginView" class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+  <section id="loginView" class="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-4 py-10">
     <div class="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
       <div class="flex items-center gap-3">
         <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
           <i data-lucide="lock-keyhole" class="h-5 w-5"></i>
         </div>
         <div>
-          <h1 class="text-xl font-black tracking-tight text-slate-900">老師主控台</h1>
-          <p class="text-xs font-medium text-slate-500">請先登入，才能查看班級資料</p>
+          <h1 class="text-2xl font-black tracking-tight text-slate-900">老師主控台</h1>
+          <p class="text-base font-medium text-slate-600">請先登入，才能查看班級資料</p>
         </div>
       </div>
 
@@ -72,9 +133,10 @@
         <div id="googleLoginButton" class="flex min-h-[44px] items-center justify-center"></div>
       </div>
 
-      <p class="mt-5 text-xs leading-relaxed text-slate-500">
+      <p class="mt-5 text-sm leading-relaxed text-slate-500">
         只有後端管理者白名單內的 Google 帳號能登入；白名單只存在 Apps Script 指令碼屬性，不在這個公開頁面裡。登入憑證只送後端驗證、不儲存；工作階段只保留在目前分頁。
       </p>
+      <p class="mt-4 text-center"><span class="version-chip" id="loginVersionLabel">老師端 v1.5.0・後端查詢中…</span></p>
     </div>
   </section>
 
@@ -87,77 +149,80 @@
             <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
           </div>
           <div>
-            <h1 class="text-xl font-black tracking-tight text-slate-900 sm:text-2xl">老師主控台</h1>
-            <p class="text-xs font-medium text-slate-500 sm:text-sm">管理學生帳號（學校信箱）、小朋友連結與對話紀錄</p>
+            <h1 class="text-2xl font-black tracking-tight text-slate-900">老師主控台</h1>
+            <p class="text-base font-medium text-slate-600">管理學生帳號（學校信箱）、小朋友連結與對話紀錄</p>
+            <p class="mt-1.5"><span class="version-chip" id="appVersionLabel">老師端 v1.5.0・後端查詢中…</span></p>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex rounded-xl bg-slate-200/70 p-1" role="tablist">
-            <button type="button" data-tab="roster" class="tab-btn tab-btn-active inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-700 transition sm:text-sm">
+            <button type="button" data-tab="roster" class="tab-btn tab-btn-active inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold text-slate-700 transition sm:text-sm">
               <i data-lucide="link-2" class="h-4 w-4"></i>
               <span>學生與連結設定</span>
             </button>
-            <button type="button" data-tab="chats" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-600 transition sm:text-sm">
+            <button type="button" data-tab="chats" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold text-slate-600 transition sm:text-sm">
               <i data-lucide="messages-square" class="h-4 w-4"></i>
               <span>檢視對話紀錄</span>
             </button>
-            <button type="button" data-tab="sheet" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-slate-600 transition sm:text-sm">
+            <button type="button" data-tab="sheet" class="tab-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold text-slate-600 transition sm:text-sm">
               <i data-lucide="table-2" class="h-4 w-4"></i>
               <span>試算表預覽</span>
             </button>
           </div>
-          <span id="adminEmailLabel" class="hidden max-w-[220px] truncate rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 sm:inline-block"></span>
-          <button type="button" id="btnLogout" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:text-sm">
+          <span id="adminEmailLabel" class="hidden max-w-[220px] truncate rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-600 sm:inline-block"></span>
+          <button type="button" id="btnLogout" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 transition hover:bg-slate-50 sm:text-sm">
             <i data-lucide="log-out" class="h-4 w-4"></i>
             <span>登出／換帳號</span>
           </button>
         </div>
       </header>
 
+      <div id="versionWarning" class="mt-4 hidden rounded-3xl border-2 border-amber-400 bg-amber-50 px-5 py-3.5 text-base font-bold leading-snug text-amber-900" role="alert"></div>
+
       <!-- Summary KPI Strip -->
       <section class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <div class="flex items-center justify-between text-sm font-bold text-slate-500">
             <span>班級學生人數</span>
             <i data-lucide="users" class="h-4 w-4 text-indigo-500"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-1.5">
             <span class="text-2xl font-black text-slate-900" id="kpiTotalStudents">0</span>
-            <span class="text-xs font-semibold text-slate-400">位</span>
+            <span class="text-sm font-semibold text-slate-400">位</span>
           </div>
         </div>
 
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <div class="flex items-center justify-between text-sm font-bold text-slate-500">
             <span>學生帳號已設定</span>
             <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-500"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-1.5">
             <span class="text-2xl font-black text-emerald-700" id="kpiLinksReady">0</span>
-            <span class="text-xs font-semibold text-slate-400" id="kpiLinksReadyTotal">/ 0 位</span>
+            <span class="text-sm font-semibold text-slate-400" id="kpiLinksReadyTotal">/ 0 位</span>
           </div>
         </div>
 
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <div class="flex items-center justify-between text-sm font-bold text-slate-500">
             <span>登入狀態</span>
             <i data-lucide="shield-check" class="h-4 w-4 text-sky-500"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-1.5">
             <span class="text-2xl font-black text-sky-700" id="kpiLoginStatus">尚未登入</span>
           </div>
-          <p class="mt-0.5 text-[11px] font-semibold text-slate-400" id="kpiSessionExpiry"></p>
+          <p class="mt-0.5 text-[13px] font-semibold text-slate-400" id="kpiSessionExpiry"></p>
         </div>
 
         <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
-          <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <div class="flex items-center justify-between text-sm font-bold text-slate-500">
             <span>累積對話訊息</span>
             <i data-lucide="message-circle" class="h-4 w-4 text-amber-500"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-1.5">
             <span class="text-2xl font-black text-amber-700" id="kpiTotalMessages">0</span>
-            <span class="text-xs font-semibold text-slate-400">則</span>
+            <span class="text-sm font-semibold text-slate-400">則</span>
           </div>
         </div>
       </section>
@@ -168,7 +233,7 @@
           <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label for="globalNickname" class="mb-1 block text-xs font-bold text-slate-600">班級小夥伴暱稱</label>
+                <label for="globalNickname" class="mb-1 block text-sm font-bold text-slate-600">班級小夥伴暱稱</label>
                 <div class="flex gap-2">
                   <input id="globalNickname" type="text" maxlength="10" placeholder="例：小奇"
                     class="min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none" />
@@ -176,11 +241,11 @@
                 </div>
               </div>
               <div>
-                <span class="mb-1 block text-xs font-bold text-slate-600">小朋友進入驗證方式</span>
+                <span class="mb-1 block text-sm font-bold text-slate-600">小朋友進入驗證方式</span>
                 <p class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800">Google 登入＋老師預設信箱</p>
               </div>
               <div>
-                <span class="mb-1 block text-xs font-bold text-slate-600">小朋友端網址</span>
+                <span class="mb-1 block text-sm font-bold text-slate-600">小朋友端網址</span>
                 <p id="kidUrlStatus" class="truncate rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800">尚未設定</p>
               </div>
             </div>
@@ -205,7 +270,7 @@
               </button>
             </div>
           </div>
-          <p class="mt-3 text-xs leading-relaxed text-slate-500">請逐座號設定「學生帳號（學校信箱）」。Google 驗證後的信箱必須精確對應唯一座號才能使用；未設定的學校帳號也會被拒絕，不會自動開通。信箱是學生個人資料，請勿公開張貼。小朋友連結只含座號、不含 Token，連結本身不能登入。</p>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">請逐座號設定「學生帳號（學校信箱）」。Google 驗證後的信箱必須精確對應唯一座號才能使用；未設定的學校帳號也會被拒絕，不會自動開通。信箱是學生個人資料，請勿公開張貼。小朋友連結只含座號、不含 Token，連結本身不能登入。</p>
         </div>
 
         <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2" id="studentCardsGrid"></div>
@@ -216,8 +281,8 @@
         <div class="grid min-h-[520px] grid-cols-1 gap-4 lg:grid-cols-12">
           <aside class="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm lg:col-span-4">
             <div class="flex items-center justify-between border-b border-slate-100 px-2 pb-2.5">
-              <span class="text-xs font-black text-slate-700">選擇小朋友檢視對話</span>
-              <button type="button" id="btnRefreshChats" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-indigo-600 hover:bg-indigo-50">
+              <span class="text-sm font-black text-slate-700">選擇小朋友檢視對話</span>
+              <button type="button" id="btnRefreshChats" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-bold text-indigo-600 hover:bg-indigo-50">
                 <i data-lucide="refresh-cw" class="h-3 w-3"></i>
                 <span>重新整理</span>
               </button>
@@ -230,25 +295,25 @@
               <div>
                 <div class="flex items-center gap-2">
                   <h2 class="text-base font-black text-slate-900" id="viewerStudentName">尚未選擇</h2>
-                  <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700">Google 登入</span>
+                  <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[13px] font-bold text-indigo-700">Google 登入</span>
                 </div>
-                <p class="mt-0.5 text-xs text-slate-500" id="viewerStudentMeta"></p>
+                <p class="mt-0.5 text-sm text-slate-500" id="viewerStudentMeta"></p>
               </div>
               <div class="flex items-center gap-2">
-                <button type="button" id="btnCopyTranscript" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                <button type="button" id="btnCopyTranscript" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-bold text-slate-700 hover:bg-slate-50">
                   <i data-lucide="clipboard-copy" class="h-3.5 w-3.5"></i>
                   <span>複製對話</span>
                 </button>
-                <button type="button" id="btnClearStudentChat" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100">
+                <button type="button" id="btnClearStudentChat" class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-sm font-bold text-rose-700 hover:bg-rose-100">
                   <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
                   <span>清空紀錄</span>
                 </button>
               </div>
             </div>
 
-            <div class="scroll-thin max-h-[430px] flex-1 space-y-3 overflow-y-auto bg-slate-50/40 p-5" id="viewerMessages"></div>
+            <div class="scroll-thin max-h-[560px] flex-1 space-y-2.5 overflow-y-auto bg-slate-50/40 p-5" id="viewerMessages"></div>
 
-            <div class="flex items-center justify-between border-t border-slate-100 bg-white px-5 py-2.5 text-[11px] text-slate-500">
+            <div class="flex items-center justify-between border-t border-slate-100 bg-white px-5 py-2.5 text-[13px] text-slate-500">
               <span id="viewerStatsText">共 0 則對話</span>
               <span>資料由學校後端提供，按「重新整理」取得最新紀錄</span>
             </div>
@@ -262,16 +327,16 @@
           <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 class="text-base font-black text-slate-900">試算表預覽</h2>
-              <p class="text-xs text-slate-500">後端資料總覽。學生帳號信箱是個人資料，請勿外流或公開分享；不顯示 Google sub 或舊 Token。</p>
+              <p class="text-sm text-slate-500">後端資料總覽。學生帳號信箱是個人資料，請勿外流或公開分享；不顯示 Google sub 或舊 Token。</p>
             </div>
-            <button type="button" id="btnExportCsv" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 sm:text-sm">
+            <button type="button" id="btnExportCsv" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 sm:text-sm">
               <i data-lucide="download" class="h-4 w-4"></i>
               <span>下載 CSV 試算表</span>
             </button>
           </div>
 
           <div class="scroll-thin overflow-x-auto rounded-xl border border-slate-200">
-            <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
               <thead class="bg-slate-50 font-bold text-slate-600">
                 <tr>
                   <th class="whitespace-nowrap px-3 py-2.5">座號</th>
@@ -295,10 +360,26 @@
 
   <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 opacity-0 transition-all duration-200">
-    <div class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-lg">
+    <div class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-bold text-white shadow-lg">
       <span id="toastText">已更新</span>
     </div>
   </div>
+
+  <!-- QR Code 呈現視窗：只含座號連結，不含 Token，掃描後仍須學生帳號登入 -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+    <div class="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-5 shadow-xl sm:p-7">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <h2 id="qrModalTitle" class="text-xl font-black text-slate-900">QR Code</h2>
+        <div class="flex shrink-0 gap-2">
+          <button type="button" id="btnQrModalPrint" class="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-5 py-2.5 text-base font-bold text-white hover:bg-indigo-700">列印</button>
+          <button type="button" id="btnQrModalClose" class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-base font-bold text-slate-700 hover:bg-slate-50">關閉</button>
+        </div>
+      </div>
+      <div id="qrModalBody"></div>
+      <p class="mt-4 text-center text-base leading-relaxed text-slate-600">掃描後開啟小朋友端，仍須用老師預先設定在該座號的 Google 帳號登入。QR Code 只含座號，不含密碼或 Token。</p>
+    </div>
+  </div>
+  <div id="qrPrintArea"></div>
 
   <script>
     'use strict';
@@ -519,7 +600,7 @@
         throw makeApiError('尚未設定後端網址，無法連線。請管理者先完成檔案頂部的部署設定。', 'NOT_CONFIGURED');
       }
       const body = { action: action };
-      if (action !== 'teacherGoogleLogin') {
+      if (action !== 'teacherGoogleLogin' && action !== 'version') {
         if (!isSessionValid()) {
           logout('登入已失效，請重新登入。');
           throw makeApiError('登入已失效，請重新登入。', 'UNAUTHORIZED');
@@ -549,7 +630,7 @@
 
       if (!result || result.ok !== true) {
         const code = result && result.code ? String(result.code) : '';
-        if (code === 'UNAUTHORIZED' && action !== 'teacherGoogleLogin') {
+        if (code === 'UNAUTHORIZED' && action !== 'teacherGoogleLogin' && action !== 'version') {
           logout('登入已失效，請重新登入。');
           throw makeApiError('登入已失效，請重新登入。', 'UNAUTHORIZED');
         }
@@ -557,6 +638,48 @@
         throw makeApiError(serverMsg || '後端處理失敗，請稍後再試一次。', code);
       }
       return result;
+    }
+
+    // ===== 版本管控（v1.5.0）：前端/後端版本顯示與不一致提醒 =====
+    let backendVersion = '';
+    let backendVersionKnown = false;
+
+    function renderVersionLabels() {
+      const backendText = backendVersionKnown
+        ? ('後端 v' + backendVersion)
+        : '後端查詢中…';
+      const text = '老師端 v' + APP_VERSION + '・' + backendText;
+      ['loginVersionLabel', 'appVersionLabel'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      });
+      const warning = document.getElementById('versionWarning');
+      if (!warning) return;
+      if (backendVersionKnown && backendVersion !== APP_VERSION) {
+        warning.textContent = '⚠️ 版本不一致：老師端 v' + APP_VERSION +
+          '、後端 v' + backendVersion +
+          '。請更新 Code.gs 並在 Apps Script 部署新版本，前後端版本一致後再使用。';
+        warning.classList.remove('hidden');
+      } else {
+        warning.textContent = '';
+        warning.classList.add('hidden');
+      }
+    }
+
+    async function fetchBackendVersion() {
+      if (!isGasConfigured()) { renderVersionLabels(); return; }
+      try {
+        const result = await apiCall('version', {});
+        backendVersion = String(result.version || '');
+        backendVersionKnown = Boolean(backendVersion);
+        if (!backendVersionKnown) backendVersion = '舊版（無版本資訊）';
+        backendVersionKnown = true;
+      } catch (e) {
+        // 舊後端沒有 version action：視為版本不一致，提醒更新。
+        backendVersion = '舊版（無版本資訊）';
+        backendVersionKnown = true;
+      }
+      renderVersionLabels();
     }
 
     function normalizeStudent(raw) {
@@ -582,6 +705,11 @@
     }
 
     function applyGetAll(result) {
+      if (result && result.version) {
+        backendVersion = String(result.version);
+        backendVersionKnown = true;
+        renderVersionLabels();
+      }
       data = {
         nickname: String(result.nickname || ''),
         students: (Array.isArray(result.students) ? result.students : [])
@@ -751,54 +879,54 @@
           <div class="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             <div class="flex items-center justify-between gap-2">
               <div class="flex min-w-0 items-center gap-2">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-xs font-black text-white">${escapeHtml(seat)}</span>
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-sm font-black text-white">${escapeHtml(seat)}</span>
                 <input type="text" data-field="name" data-seat="${escapeHtml(seat)}" value="${escapeHtml(s.name)}" maxlength="10" aria-label="${escapeHtml(seat)}號小朋友姓名"
                   class="stu-name min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-black text-slate-900 hover:border-slate-200 focus:border-indigo-400 focus:bg-slate-50 focus:outline-none" />
               </div>
               <div class="flex shrink-0 items-center gap-1.5">
-                <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${escapeHtml(themeInfo.badge)}">
+                <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[13px] font-bold ${escapeHtml(themeInfo.badge)}">
                   <span class="h-1.5 w-1.5 rounded-full ${escapeHtml(themeInfo.dot)}"></span>${escapeHtml(themeInfo.label)}
                 </span>
-                <span class="inline-flex items-center gap-0.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                <span class="inline-flex items-center gap-0.5 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[13px] font-bold text-amber-700">
                   ★ ${escapeHtml(Number(s.stars) || 0)}
                 </span>
               </div>
             </div>
 
             <div>
-              <label class="mb-1 block text-[10px] font-bold text-slate-500">主題</label>
+              <label class="mb-1 block text-[13px] font-bold text-slate-500">主題</label>
               <select data-seat="${escapeHtml(seat)}" aria-label="${escapeHtml(seat)}號小朋友主題"
-                class="stu-theme w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none">
+                class="stu-theme w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm font-bold text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none">
                 ${themeOptions}
               </select>
             </div>
 
             <div class="rounded-xl border border-emerald-100 bg-emerald-50/50 p-2.5">
               <div class="mb-1 flex items-center justify-between gap-2">
-                <label for="google-email-${escapeHtml(seat)}" class="text-[10px] font-bold text-emerald-800">學生帳號（學校信箱）</label>
-                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${s.googleBound ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.googleBound ? '已綁定 Google' : '尚未綁定'}</span>
+                <label for="google-email-${escapeHtml(seat)}" class="text-[13px] font-bold text-emerald-800">學生帳號（學校信箱）</label>
+                <span class="rounded-full px-2 py-0.5 text-[13px] font-bold ${s.googleBound ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.googleBound ? '已綁定 Google' : '尚未綁定'}</span>
               </div>
               <div class="flex gap-1.5">
                 <input id="google-email-${escapeHtml(seat)}" type="email" data-seat="${escapeHtml(seat)}" value="${escapeHtml(s.googleEmail || '')}" maxlength="254" placeholder="participant@hlc.edu.tw" autocomplete="off"
                   aria-label="${escapeHtml(seat)}號學生帳號（學校信箱）"
-                  class="stu-google-email min-w-0 flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-emerald-500 focus:outline-none" />
-                <button type="button" data-save-email-seat="${escapeHtml(seat)}" class="save-email-btn shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">儲存</button>
-                <button type="button" data-reset-binding-seat="${escapeHtml(seat)}" class="reset-binding-btn shrink-0 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-50" title="清除 Google 綁定並撤銷目前工作階段">重置綁定</button>
+                  class="stu-google-email min-w-0 flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800 focus:border-emerald-500 focus:outline-none" />
+                <button type="button" data-save-email-seat="${escapeHtml(seat)}" class="save-email-btn shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[13px] font-bold text-white hover:bg-emerald-700">儲存</button>
+                <button type="button" data-reset-binding-seat="${escapeHtml(seat)}" class="reset-binding-btn shrink-0 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-[13px] font-bold text-rose-700 hover:bg-rose-50" title="清除 Google 綁定並撤銷目前工作階段">重置綁定</button>
               </div>
-              <p class="mt-1.5 text-[10px] leading-relaxed text-slate-500">${s.googleEmail ? '只有這個信箱登入後能使用此座號。更改信箱會清除綁定並讓舊登入失效。' : '尚未設定：這個座號目前不能登入使用，請先填入老師核准的學校信箱。'}</p>
+              <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">${s.googleEmail ? '只有這個信箱登入後能使用此座號。更改信箱會清除綁定並讓舊登入失效。' : '尚未設定：這個座號目前不能登入使用，請先填入老師核准的學校信箱。'}</p>
             </div>
 
             <div class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5">
               <div class="mb-1 flex items-center justify-between gap-2">
-                <span class="text-[10px] font-bold text-indigo-700">小朋友連結（不含 Token）</span>
-                <span class="flex shrink-0 gap-1"><button type="button" data-qr-seat="${escapeHtml(seat)}" class="show-qr-btn inline-flex items-center gap-0.5 rounded-md border border-indigo-300 bg-white px-2 py-0.5 text-[10px] font-bold text-indigo-700 hover:bg-indigo-100">顯示 QR</button><button type="button" data-copy-seat="${escapeHtml(seat)}" class="copy-link-btn inline-flex items-center gap-0.5 rounded-md bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-indigo-700">複製連結</button></span>
+                <span class="text-[13px] font-bold text-indigo-700">小朋友連結（不含 Token）</span>
+                <span class="flex shrink-0 gap-1"><button type="button" data-qr-seat="${escapeHtml(seat)}" class="show-qr-btn inline-flex items-center gap-0.5 rounded-md border border-indigo-300 bg-white px-2 py-0.5 text-[13px] font-bold text-indigo-700 hover:bg-indigo-100">顯示 QR</button><button type="button" data-copy-seat="${escapeHtml(seat)}" class="copy-link-btn inline-flex items-center gap-0.5 rounded-md bg-indigo-600 px-2 py-0.5 text-[13px] font-bold text-white hover:bg-indigo-700">複製連結</button></span>
               </div>
               ${link
-                ? '<p class="truncate font-mono text-[11px] text-slate-600" title="' + escapeHtml(link) + '">' + escapeHtml(link) + '</p>'
-                : '<p class="text-[11px] font-bold text-amber-700">尚未設定 kid.html 網址，無法產生可用連結。</p>'}
+                ? '<p class="truncate font-mono text-[13px] text-slate-600" title="' + escapeHtml(link) + '">' + escapeHtml(link) + '</p>'
+                : '<p class="text-[13px] font-bold text-amber-700">尚未設定 kid.html 網址，無法產生可用連結。</p>'}
             </div>
 
-            <div class="flex items-center justify-between pt-0.5 text-[11px]">
+            <div class="flex items-center justify-between pt-0.5 text-[13px]">
               <span class="text-slate-500">訊息數 <strong class="text-slate-800">${escapeHtml(Number(s.msgCount) || 0)}</strong> 則・${escapeHtml(s.lastActive || '尚未開始')}</span>
               <button type="button" data-view-seat="${escapeHtml(seat)}" class="view-chat-btn inline-flex items-center gap-0.5 font-bold text-indigo-600 hover:underline">
                 查看對話 <i data-lucide="chevron-right" class="h-3 w-3"></i>
@@ -835,6 +963,31 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    // Live 對談紀錄（v1.5.0）：一筆 live_session JSON，老師端只呈現摘要，
+    // 絕不把 JSON 原文或逐字稿秀出來。舊 live_summary 純文字照舊相容。
+    function parseLiveSession(m) {
+      if (!m || m.eventType !== 'live_session') return null;
+      try {
+        const obj = JSON.parse(String(m.text || ''));
+        if (obj && obj.type === 'live_session') return obj;
+      } catch (e) { /* 解析失敗當一般訊息，但不秀原文 */ }
+      return null;
+    }
+
+    function formatDuration(sec) {
+      const total = Math.max(0, Math.floor(Number(sec) || 0));
+      const min = Math.floor(total / 60);
+      const rest = total % 60;
+      return min > 0 ? (min + ' 分 ' + rest + ' 秒') : (rest + ' 秒');
+    }
+
+    function messageDisplayText(m) {
+      const live = parseLiveSession(m);
+      if (live) return '🎙 語音對談摘要：' + String(live.summary || '');
+      if (m && m.eventType === 'live_session') return '🎙 語音對談摘要（紀錄格式無法解析）';
+      return String((m && m.text) || '');
+    }
+
     function findStudent(seat) {
       return data.students.find(s => s.seat === seat) || null;
     }
@@ -845,14 +998,14 @@
         const active = s.seat === selectedSeat;
         const count = Number(s.msgCount) || 0;
         const msgs = Array.isArray(s.messages) ? s.messages : [];
-        const lastMsg = msgs.length ? msgs[msgs.length - 1].text : '尚無對話紀錄';
+        const lastMsg = msgs.length ? messageDisplayText(msgs[msgs.length - 1]) : '尚無對話紀錄';
         return `
           <button type="button" data-select-seat="${escapeHtml(s.seat)}" class="select-chat-btn w-full rounded-xl border p-2.5 text-left transition ${active ? 'border-indigo-400 bg-indigo-50/70 shadow-sm' : 'border-transparent hover:bg-slate-50'}">
             <div class="flex items-center justify-between gap-2">
               <span class="truncate text-sm font-black text-slate-900">${escapeHtml(s.seat)}號 ${escapeHtml(s.name)}</span>
-              <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${count > 0 ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-400'}">${escapeHtml(count)} 則</span>
+              <span class="rounded-full px-2 py-0.5 text-[13px] font-bold ${count > 0 ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-400'}">${escapeHtml(count)} 則</span>
             </div>
-            <p class="mt-0.5 truncate text-[11px] text-slate-500">${escapeHtml(lastMsg)}</p>
+            <p class="mt-0.5 truncate text-[13px] text-slate-500">${escapeHtml(lastMsg)}</p>
           </button>
         `;
       }).join('');
@@ -885,20 +1038,47 @@
           <div class="flex h-64 flex-col items-center justify-center text-center text-slate-400">
             <i data-lucide="message-square-dashed" class="mb-2 h-10 w-10 opacity-50"></i>
             <p class="text-sm font-bold text-slate-500">這位小朋友還沒有對話紀錄</p>
-            <p class="mt-1 text-xs">小朋友用學生帳號登入聊天後，按「重新整理」即可看到最新紀錄</p>
+            <p class="mt-1 text-sm">小朋友用學生帳號登入聊天後，按「重新整理」即可看到最新紀錄</p>
           </div>
         `;
       } else {
         box.innerHTML = msgs.map(m => {
+          const live = parseLiveSession(m);
+          if (live || m.eventType === 'live_summary') {
+            const summary = live
+              ? String(live.summary || '')
+              : String(m.text || '').replace(/^語音對談摘要：/, '');
+            const attention = Boolean(live && live.attention);
+            const metaParts = [];
+            if (m.time) metaParts.push(escapeHtml(m.time));
+            if (live && Number(live.durationSec) > 0) metaParts.push('時長 ' + escapeHtml(formatDuration(live.durationSec)));
+            if (live && Number(live.turns) > 0) metaParts.push(escapeHtml(Number(live.turns)) + ' 回合');
+            return `
+              <div class="flex justify-center">
+                <div class="live-summary-card${attention ? ' attention' : ''} w-full max-w-[92%]">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-base font-black text-slate-900">🎙 語音對談摘要</span>
+                    ${attention ? '<span class="rounded-full bg-rose-100 px-2.5 py-0.5 text-sm font-black text-rose-700">⚠️ 需留意</span>' : ''}
+                    ${live && live.summaryOk === false ? '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-black text-amber-800">未產生摘要</span>' : ''}
+                    <span class="text-sm font-bold text-slate-500">${metaParts.join('・')}</span>
+                  </div>
+                  <p class="chat-text mt-1.5 font-medium text-slate-800">${escapeHtml(summary)}</p>
+                </div>
+              </div>
+            `;
+          }
+          if (m.eventType === 'live_session') {
+            return '<div class="flex justify-center"><div class="live-summary-card w-full max-w-[92%]"><span class="text-base font-black text-slate-900">🎙 語音對談摘要</span><p class="chat-text mt-1.5 font-medium text-slate-800">紀錄格式無法解析，請確認前後端版本一致。</p></div></div>';
+          }
           const eventLabel = m.eventType
-            ? '<span class="mb-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">' + escapeHtml(m.eventType) + '</span><br />'
+            ? '<span class="mb-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[13px] font-bold text-slate-500">' + escapeHtml(m.eventType) + '</span><br />'
             : '';
           if (m.role === 'kid') {
             return `
               <div class="flex justify-end">
                 <div class="max-w-[78%]">
-                  <div class="rounded-2xl rounded-tr-sm bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm">${eventLabel}${escapeHtml(m.text)}</div>
-                  <p class="mt-0.5 text-right text-[10px] text-slate-400">${escapeHtml(stu.name)}・${escapeHtml(m.time || '')}</p>
+                  <div class="chat-text rounded-3xl rounded-tr-sm bg-indigo-600 px-4 py-2.5 font-medium text-white shadow-sm">${eventLabel}${escapeHtml(m.text)}</div>
+                  <p class="mt-0.5 text-right text-[13px] text-slate-400">${escapeHtml(stu.name)}・${escapeHtml(m.time || '')}</p>
                 </div>
               </div>
             `;
@@ -907,15 +1087,15 @@
             return `
               <div class="flex justify-start">
                 <div class="max-w-[78%]">
-                  <div class="rounded-2xl rounded-tl-sm border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-800 shadow-sm">${eventLabel}${escapeHtml(m.text)}</div>
-                  <p class="mt-0.5 text-[10px] text-slate-400">${escapeHtml(data.nickname || '小夥伴')}・${escapeHtml(m.time || '')}</p>
+                  <div class="chat-text rounded-3xl rounded-tl-sm border border-slate-200 bg-white px-4 py-2.5 text-slate-800 shadow-sm">${eventLabel}${escapeHtml(m.text)}</div>
+                  <p class="mt-0.5 text-[13px] text-slate-400">${escapeHtml(data.nickname || '小夥伴')}・${escapeHtml(m.time || '')}</p>
                 </div>
               </div>
             `;
           }
           return `
             <div class="flex justify-center">
-              <div class="max-w-[85%] rounded-full bg-slate-100 px-3 py-1 text-center text-[11px] font-medium text-slate-500">${eventLabel}${escapeHtml(m.text)}${m.time ? '・' + escapeHtml(m.time) : ''}</div>
+              <div class="max-w-[85%] rounded-full bg-slate-100 px-4 py-1.5 text-center text-sm font-medium text-slate-600">${eventLabel}${escapeHtml(m.text)}${m.time ? '・' + escapeHtml(m.time) : ''}</div>
             </div>
           `;
         }).join('');
@@ -933,9 +1113,9 @@
             <td class="px-3 py-2.5 font-bold text-slate-500">${escapeHtml(s.seat)}</td>
             <td class="whitespace-nowrap px-3 py-2.5 font-bold text-slate-900">${escapeHtml(s.name)}</td>
             <td class="whitespace-nowrap px-3 py-2.5 text-slate-600">${escapeHtml(themeInfo.label)}</td>
-            <td class="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-slate-700">${escapeHtml(s.googleEmail || '尚未設定')}</td>
-            <td class="whitespace-nowrap px-3 py-2.5"><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${s.googleBound ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.googleBound ? '已綁定' : '尚未綁定'}</span></td>
-            <td class="max-w-[260px] truncate px-3 py-2.5 font-mono text-[11px] text-indigo-700" title="${escapeHtml(link)}">${escapeHtml(link || '尚未設定 kid.html 網址')}</td>
+            <td class="whitespace-nowrap px-3 py-2.5 font-mono text-[13px] text-slate-700">${escapeHtml(s.googleEmail || '尚未設定')}</td>
+            <td class="whitespace-nowrap px-3 py-2.5"><span class="rounded-full px-2 py-0.5 text-[13px] font-bold ${s.googleBound ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.googleBound ? '已綁定' : '尚未綁定'}</span></td>
+            <td class="max-w-[260px] truncate px-3 py-2.5 font-mono text-[13px] text-indigo-700" title="${escapeHtml(link)}">${escapeHtml(link || '尚未設定 kid.html 網址')}</td>
             <td class="px-3 py-2.5 text-right font-bold text-amber-700">${escapeHtml(Number(s.stars) || 0)}</td>
             <td class="px-3 py-2.5 text-right font-bold text-slate-700">${escapeHtml(Number(s.msgCount) || 0)}</td>
             <td class="whitespace-nowrap px-3 py-2.5 text-slate-600">${escapeHtml(s.lastActive || '尚未開始')}</td>
@@ -1146,6 +1326,18 @@
       return '"' + text.replace(/"/g, '""') + '"';
     }
 
+    function latestLiveSummaryText(stu) {
+      const msgs = Array.isArray(stu && stu.messages) ? stu.messages : [];
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const live = parseLiveSession(msgs[i]);
+        if (live) return String(live.summary || '');
+        if (msgs[i].eventType === 'live_summary') {
+          return String(msgs[i].text || '').replace(/^語音對談摘要：/, '');
+        }
+      }
+      return '';
+    }
+
     function exportCsv() {
       if (!data.students.length) {
         showToast('目前沒有可匯出的學生資料。');
@@ -1157,7 +1349,7 @@
         + (isKidConfigured() ? '' : '\n\n提醒：kid.html 網址尚未設定，連結欄將無法使用。')
       );
       if (!confirmed) return;
-      const headers = ['座號', '小朋友姓名', '主題', '學生帳號（學校信箱）', 'Google綁定狀態', '小朋友連結', '星星數', '對話訊息數', '最後活動'];
+      const headers = ['座號', '小朋友姓名', '主題', '學生帳號（學校信箱）', 'Google綁定狀態', '小朋友連結', '星星數', '對話訊息數', '最後活動', '最近語音對談摘要'];
       const rows = data.students.map(s => [
         s.seat,
         s.name,
@@ -1167,7 +1359,8 @@
         buildLink(s),
         Number(s.stars) || 0,
         Number(s.msgCount) || 0,
-        s.lastActive || ''
+        s.lastActive || '',
+        latestLiveSummaryText(s)
       ]);
       const csv = '\uFEFF' + [headers].concat(rows)
         .map(row => row.map(csvCell).join(','))
@@ -1228,7 +1421,7 @@
       return '<div class="rounded-2xl border border-slate-200 bg-white p-4 text-center">' +
         '<p class="mb-2 text-base font-black text-slate-900">' + escapeHtml(stu.seat) + ' 號（S0' + escapeHtml(stu.seat) + '）</p>' +
         '<div class="flex justify-center">' + qrSvg(stu.seat, size) + '</div>' +
-        '<p class="mt-2 break-all font-mono text-[10px] text-slate-500">' + escapeHtml(link) + '</p></div>';
+        '<p class="mt-2 break-all font-mono text-[13px] text-slate-500">' + escapeHtml(link) + '</p></div>';
     }
 
     function showQrModal(seat) {
@@ -1256,6 +1449,7 @@
 
     function hideQrModal() {
       const modal = document.getElementById('qrModal');
+      if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
@@ -1280,21 +1474,31 @@
       window.print();
     }
 
+    // 綁定防呆：元素缺失只警告，不中斷後續綁定（QR modal 曾因此全失效）。
+    function on(id, eventName, handler) {
+      const el = document.getElementById(id);
+      if (!el) {
+        if (window.console && console.warn) console.warn('bindEvents: 找不到元素 #' + id);
+        return;
+      }
+      el.addEventListener(eventName, handler);
+    }
+
     function bindEvents() {
-      document.getElementById('btnLogout').addEventListener('click', () => logout('已登出。'));
+      on('btnLogout', 'click', () => logout('已登出。'));
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      document.getElementById('btnSaveNickname').addEventListener('click', saveNickname);
-      document.getElementById('globalNickname').addEventListener('keydown', e => {
+      on('btnSaveNickname', 'click', saveNickname);
+      on('globalNickname', 'keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); saveNickname(); }
       });
-      document.getElementById('btnRefreshRoster').addEventListener('click', refreshWithToast);
-      document.getElementById('btnRefreshChats').addEventListener('click', refreshWithToast);
+      on('btnRefreshRoster', 'click', refreshWithToast);
+      on('btnRefreshChats', 'click', refreshWithToast);
 
-      document.getElementById('btnCopyAllLinks').addEventListener('click', () => {
+      on('btnCopyAllLinks', 'click', () => {
         if (!isKidConfigured()) {
           showToast('尚未設定 kid.html 網址，無法產生可用連結。請管理者先完成檔案頂部的部署設定。');
           return;
@@ -1304,51 +1508,48 @@
         copyText(lines.join('\n'), '已複製全部小朋友連結（登入仍須學生帳號）');
       });
 
-      document.getElementById('btnShowAllQr').addEventListener('click', () => showQrModal(0));
-      document.getElementById('btnPrintAllQr').addEventListener('click', () => printQr(0));
-      document.getElementById('btnQrModalClose').addEventListener('click', hideQrModal);
-      document.getElementById('btnQrModalPrint').addEventListener('click', () => printQr(qrModalSeat));
-      document.getElementById('qrModal').addEventListener('click', e => {
+      on('btnShowAllQr', 'click', () => showQrModal(0));
+      on('btnPrintAllQr', 'click', () => printQr(0));
+      on('btnQrModalClose', 'click', hideQrModal);
+      on('btnQrModalPrint', 'click', () => printQr(qrModalSeat));
+      on('qrModal', 'click', e => {
         if (e.target.id === 'qrModal') hideQrModal();
       });
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') hideQrModal();
       });
 
-      document.getElementById('btnCopyTranscript').addEventListener('click', () => {
+      on('btnCopyTranscript', 'click', () => {
         const stu = findStudent(selectedSeat);
         if (!stu) return;
         const msgs = Array.isArray(stu.messages) ? stu.messages : [];
-        const text = msgs.map(m =>
-          '[' + (m.time || '') + '] ' + (m.role === 'kid' ? stu.name : (data.nickname || '小夥伴')) + '：' + m.text
-        ).join('\n');
+        const text = msgs.map(m => {
+          const live = parseLiveSession(m);
+          if (live) {
+            return '[' + (m.time || '') + '] 語音對談摘要（時長 ' +
+              formatDuration(live.durationSec) +
+              (live.attention ? '，⚠️需留意' : '') + '）：' + String(live.summary || '');
+          }
+          if (m.eventType === 'live_session') {
+            return '[' + (m.time || '') + '] 語音對談摘要（紀錄格式無法解析）';
+          }
+          return '[' + (m.time || '') + '] ' +
+            (m.role === 'kid' ? stu.name : (data.nickname || '小夥伴')) + '：' + m.text;
+        }).join('\n');
         copyText(text || '尚無對話紀錄', '已複製對話紀錄');
       });
 
-      document.getElementById('btnClearStudentChat').addEventListener('click', clearStudentChat);
-      document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+      on('btnClearStudentChat', 'click', clearStudentChat);
+      on('btnExportCsv', 'click', exportCsv);
     }
 
     bindEvents();
     resetStudentData();
+    renderVersionLabels();
+    void fetchBackendVersion();
     restoreSession();
     if (window.lucide) lucide.createIcons();
   </script>
 
-  <!-- QR Code 呈現視窗：只含座號連結，不含 Token，掃描後仍須學生帳號登入 -->
-  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
-    <div class="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-5 shadow-xl sm:p-7">
-      <div class="mb-4 flex items-center justify-between gap-3">
-        <h2 id="qrModalTitle" class="text-lg font-black text-slate-900">QR Code</h2>
-        <div class="flex shrink-0 gap-2">
-          <button type="button" id="btnQrModalPrint" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-bold text-white hover:bg-indigo-700">列印</button>
-          <button type="button" id="btnQrModalClose" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">關閉</button>
-        </div>
-      </div>
-      <div id="qrModalBody"></div>
-      <p class="mt-4 text-center text-xs leading-relaxed text-slate-500">掃描後開啟小朋友端，仍須用老師預先設定在該座號的 Google 帳號登入。QR Code 只含座號，不含密碼或 Token。</p>
-    </div>
-  </div>
-  <div id="qrPrintArea"></div>
 </body>
 </html>

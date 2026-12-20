@@ -6,6 +6,10 @@
   <title>小朋友端畫面｜小奇班級小夥伴</title>
   <meta name="referrer" content="no-referrer" />
   <script>
+    // ===== 小奇小夥伴學生端 v1.5.0（2026-12-20）=====
+    // APP_VERSION 必須與 teacher.html、Code.gs 一致，變更紀錄見 CHANGELOG.md。
+    const APP_VERSION = '1.5.0';
+    const BUILD_DATE = '2026-12-20';
     // ===== 老師部署設定（請在這裡貼上網址）=====
     // GAS_API_URL：Apps Script Web App 部署網址，結尾必須是 /exec。
     // KID_BASE_URL：kid.html 公開網址；連結只含 ?kid=座號，不含 Token，座號不構成驗證。
@@ -337,6 +341,7 @@
       <div id="loginStatus" class="hidden" role="status" aria-live="polite"></div>
       <div id="googleLoginButton"></div>
       <p style="font-size:12px;margin-top:18px">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
+      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.5.0（2026-12-20）</p>
     </div>
   </section>
 
@@ -1507,9 +1512,9 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    function stopCameraAndMic() {
+    function stopCameraAndMic(useBeacon) {
       stopCamera();
-      if (typeof stopLiveConversation === 'function') stopLiveConversation(true);
+      if (typeof stopLiveConversation === 'function') stopLiveConversation(true, useBeacon);
       stopMicListening();
     }
 
@@ -2595,6 +2600,12 @@
     let liveKidMsgIdx = -1;
     let liveAiMsgIdx = -1;
     let liveSessionLines = [];
+    // Live 對談紀錄 meta（v1.5.0）：開始時間、回合數、是否真的連上、
+    // 摘要是否已送出（防重複送）。結束時連同逐字稿送後端轉一筆 JSON 摘要。
+    let liveStartedAtMs = 0;
+    let liveTurnCount = 0;
+    let liveConnectedOnce = false;
+    let liveSummarySent = false;
     let lastGuideAction = 'mic'; // 'mic' | 'cam'
     let guideSelectedOs = 'desktop';
 
@@ -2960,23 +2971,78 @@
       liveAiMsgIdx = -1;
     }
 
-    function liveSendSummary() {
-      liveFlushTurn();
-      const transcript = liveSessionLines.join('\n').slice(0, 6000);
-      liveSessionLines = [];
-      if (!transcript || !canUseApi()) return;
-      // 只送摘要請求；後端只存摘要，原文不落盤。
-      apiPost('liveSummary', { transcript: transcript })
-        .then(data => {
-          if (data && data.summary) {
-            chatMessages.push({ role: 'ai', text: String(data.summary), time: nowClock() });
-            renderChat();
-          }
-        })
-        .catch(() => { /* 摘要失敗不打擾使用者 */ });
+    // 對談結束後收合逐字字幕訊息，只留摘要，避免畫面留整段逐字稿。
+    function removeLiveCaptionMessages() {
+      chatMessages = chatMessages.filter(m => !m.live);
+      liveKidMsgIdx = -1;
+      liveAiMsgIdx = -1;
+      if (document.getElementById('chatMessages')) renderChat();
     }
 
-    function stopLiveConversation(sendSummary) {
+    /**
+     * 結束 Live 後送出對談紀錄：後端轉成一筆 live_session JSON 摘要，
+     * 逐字稿不落盤。只要真的連上過（setupComplete），即使沒有字幕
+     * 也送出，後端寫佔位摘要，確保每次對談都有一筆。
+     * 失敗自動重試一次，仍失敗明確 toast，不再靜默吞錯。
+     * pagehide 時改用 sendBeacon（同格式 payload、text/plain），
+     * 並以 liveSummarySent 旗標防止重複送。
+     */
+    function liveSendSummary(useBeacon) {
+      liveFlushTurn();
+      const transcript = liveSessionLines.join('\n').slice(0, 6000);
+      const connected = liveConnectedOnce;
+      const startedMs = liveStartedAtMs;
+      const turns = liveTurnCount;
+      const session = studentSession;
+      const seat = kidId;
+      liveSessionLines = [];
+      liveConnectedOnce = false;
+      liveStartedAtMs = 0;
+      liveTurnCount = 0;
+      removeLiveCaptionMessages();
+      if (liveSummarySent) return;
+      if (!connected && !transcript) return; // 從未連上：沒有對談，不寫紀錄
+      if (!session || !isApiConfigured()) {
+        showToast('摘要保存失敗，請告訴老師');
+        return;
+      }
+      liveSummarySent = true;
+      const endedMs = Date.now();
+      const payload = {
+        action: 'liveSummary',
+        kid: seat,
+        studentSessionToken: session.studentSessionToken,
+        transcript: transcript,
+        startedAt: startedMs ? new Date(startedMs).toISOString() : '',
+        durationSec: startedMs ? Math.max(0, Math.round((endedMs - startedMs) / 1000)) : 0,
+        turns: turns,
+        appVersion: APP_VERSION
+      };
+      if (useBeacon && navigator.sendBeacon) {
+        const blob = new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=utf-8' });
+        if (navigator.sendBeacon(GAS_API_URL, blob)) return;
+        // beacon 送不出時落回一般 fetch 嘗試。
+      }
+      const attempt = () => postToBackend(payload);
+      attempt()
+        .catch(() => attempt())
+        .then(data => {
+          // 共用裝置：已登出或換人時不把摘要塞回聊天畫面。
+          if (seat === kidId && canUseApi() && data && data.summary) {
+            chatMessages.push({
+              role: 'ai',
+              text: '語音對談摘要：' + String(data.summary),
+              time: nowClock(),
+              liveSummary: true
+            });
+            renderChat();
+          }
+          showToast('對談摘要已保存');
+        })
+        .catch(() => showToast('摘要保存失敗，請告訴老師'));
+    }
+
+    function stopLiveConversation(sendSummary, useBeacon) {
       const wasLive = liveMode || liveStarting;
       liveMode = false;
       liveStarting = false;
@@ -3003,8 +3069,8 @@
         liveWs = null;
         try { ws.close(1000, 'Done'); } catch (e) {}
       }
-      if (wasLive && sendSummary) liveSendSummary();
-      else { liveFlushTurn(); liveSessionLines = []; }
+      if (wasLive && sendSummary) liveSendSummary(useBeacon);
+      else { liveFlushTurn(); liveSessionLines = []; liveConnectedOnce = false; }
       updateMicButtonsUI();
     }
 
@@ -3045,6 +3111,13 @@
         return;
       }
       liveStarting = true;
+      liveStartedAtMs = 0;
+      liveTurnCount = 0;
+      liveConnectedOnce = false;
+      liveSummarySent = false;
+      liveSessionLines = [];
+      liveKidText = '';
+      liveAiText = '';
       updateMicButtonsUI();
       showToast('正在連線即時對談…');
       try {
@@ -3075,6 +3148,8 @@
             if (msg.setupComplete) {
               clearTimeout(timer);
               liveSetupDone = true;
+              liveConnectedOnce = true;
+              if (!liveStartedAtMs) liveStartedAtMs = Date.now();
               resolve();
               return;
             }
@@ -3090,9 +3165,8 @@
               return;
             }
             if (liveMode) {
-              const hadContent = liveSessionLines.length > 0 || liveKidText || liveAiText;
               stopLiveConversation(true);
-              showToast(hadContent ? '即時對談結束，已送出摘要。' : '即時對談已結束。');
+              showToast('即時對談結束，正在整理摘要…');
             }
           };
         });
@@ -3108,7 +3182,8 @@
         showToast('即時對談開始，直接說話就可以囉！再按一次麥克風結束。');
       } catch (err) {
         const message = err && err.message ? err.message : '即時對談連線失敗';
-        stopLiveConversation(false);
+        // 若已連上過，仍送一筆對談紀錄；未連上則 liveSendSummary 自行略過。
+        stopLiveConversation(true);
         if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
           openDeviceGuide('mic', '麥克風權限被擋住了，可以照下面步驟按「允許」。');
           return;
@@ -3139,7 +3214,10 @@
           if (part.inlineData && part.inlineData.data) livePlayPcm24(part.inlineData.data);
         });
       }
-      if (sc.turnComplete) liveFlushTurn();
+      if (sc.turnComplete) {
+        liveTurnCount += 1;
+        liveFlushTurn();
+      }
     }
 
     function startBrowserVoiceConversation(switchToChatAfter) {
@@ -3164,7 +3242,8 @@
     }
 
     window.addEventListener('pagehide', () => {
-      stopCameraAndMic();
+      // 離開頁面也要保存對談摘要：以 sendBeacon 送出，避免 fetch 被取消。
+      stopCameraAndMic(true);
       // 共用裝置安全：離開頁面即清除小奇工作階段（不登出 Google 本身）。
       clearStoredSession();
     });
@@ -3210,6 +3289,8 @@
     document.getElementById('btnDockChat').addEventListener('click', () => switchView('chat'));
     document.getElementById('btnDockHomework').addEventListener('click', openChatAndPhoto);
     initRoom();
+    const versionLabelEl = document.getElementById('appVersionLabel');
+    if (versionLabelEl) versionLabelEl.textContent = '學生端 v' + APP_VERSION + '（' + BUILD_DATE + '）';
     bindEvents();
     renderIdentity();
     updateDeviceStatusBar();
