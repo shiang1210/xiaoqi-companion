@@ -6,9 +6,9 @@
   <meta name="referrer" content="no-referrer" />
   <title>老師主控台｜二年級班級小夥伴</title>
   <script>
-    // ===== 小奇小夥伴老師端 v1.6.0（2026-12-20）=====
+    // ===== 小奇小夥伴老師端 v1.7.0（2026-12-20）=====
     // APP_VERSION 必須與 kid.html、Code.gs 一致，變更紀錄見 CHANGELOG.md。
-    const APP_VERSION='1.6.0';
+    const APP_VERSION='1.7.0';
     const BUILD_DATE='2026-12-20';
     // ===== 部署設定區（部署前請改這兩行，不要把密碼或密鑰寫在這裡）=====
     const GAS_API_URL='https://script.google.com/macros/s/AKfycbz4ApWXdIvTMYpE1DKWHOr34HLR7u3cnpEUYnQP06s8tYEno1hbVFqyBxorogfxTfAS-Q/exec';
@@ -136,7 +136,7 @@
       <p class="mt-5 text-sm leading-relaxed text-slate-500">
         只有後端管理者白名單內的 Google 帳號能登入；白名單只存在 Apps Script 指令碼屬性，不在這個公開頁面裡。登入憑證只送後端驗證、不儲存；工作階段只保留在目前分頁。
       </p>
-      <p class="mt-4 text-center"><span class="version-chip" id="loginVersionLabel">老師端 v1.6.0・後端查詢中…</span></p>
+      <p class="mt-4 text-center"><span class="version-chip" id="loginVersionLabel">老師端 v1.7.0・後端查詢中…</span></p>
     </div>
   </section>
 
@@ -151,7 +151,7 @@
           <div>
             <h1 class="text-2xl font-black tracking-tight text-slate-900">老師主控台</h1>
             <p class="text-base font-medium text-slate-600">管理學生帳號（學校信箱）、小朋友連結與對話紀錄</p>
-            <p class="mt-1.5"><span class="version-chip" id="appVersionLabel">老師端 v1.6.0・後端查詢中…</span></p>
+            <p class="mt-1.5"><span class="version-chip" id="appVersionLabel">老師端 v1.7.0・後端查詢中…</span></p>
           </div>
         </div>
 
@@ -702,6 +702,9 @@
         stars: Number(raw && raw.stars) || 0,
         googleEmail: String((raw && raw.googleEmail) || ''),
         googleBound: Boolean(raw && raw.googleBound),
+        callName: String((raw && raw.callName) || ''),
+        scenePref: ['sunny', 'warm', 'dream'].includes(raw && raw.scenePref)
+          ? String(raw.scenePref) : 'sunny',
         lastActive: String((raw && raw.lastActive) || ''),
         msgCount: isFinite(msgCount) && msgCount >= 0 ? msgCount : messages.length,
         messages: messages
@@ -920,6 +923,11 @@
               <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">${s.googleEmail ? '只有這個信箱登入後能使用此座號。更改信箱會清除綁定並讓舊登入失效。' : '尚未設定：這個座號目前不能登入使用，請先填入老師核准的學校信箱。'}</p>
             </div>
 
+            <div class="flex items-center justify-between gap-2 rounded-xl border border-amber-100 bg-amber-50/60 p-2.5">
+              <span class="text-[13px] font-bold text-amber-900">稱呼：${s.callName ? '「' + escapeHtml(s.callName) + '」' : '預設'}・氛圍：${escapeHtml(({ sunny: '☀️ 陽光房間', warm: '🌇 溫馨暖陽', dream: '🌌 夢幻星空' })[s.scenePref] || '☀️ 陽光房間')}</span>
+              <button type="button" data-reset-callname-seat="${escapeHtml(seat)}" class="reset-callname-btn shrink-0 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[13px] font-bold text-amber-800 hover:bg-amber-100" ${s.callName ? '' : 'disabled style="opacity:.45"'} title="清空學生自選稱呼，回到預設">重置稱呼</button>
+            </div>
+
             <div class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5">
               <div class="mb-1 flex items-center justify-between gap-2">
                 <span class="text-[13px] font-bold text-indigo-700">小朋友連結（不含 Token）</span>
@@ -951,6 +959,9 @@
       });
       grid.querySelectorAll('.reset-binding-btn').forEach(btn => {
         btn.addEventListener('click', () => resetStudentGoogleBinding(Number(btn.dataset.resetBindingSeat)));
+      });
+      grid.querySelectorAll('.reset-callname-btn').forEach(btn => {
+        btn.addEventListener('click', () => resetStudentCallName(Number(btn.dataset.resetCallnameSeat)));
       });
       grid.querySelectorAll('.copy-link-btn').forEach(btn => {
         btn.addEventListener('click', () => copyStudentLink(Number(btn.dataset.copySeat)));
@@ -1291,6 +1302,27 @@
         showToast('已重置「' + stu.name + '」的 Google 綁定');
       } catch (err) {
         reportError(err, '重置 Google 綁定失敗。');
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function resetStudentCallName(seat) {
+      const stu = findStudent(seat);
+      if (!stu || busy || !stu.callName) return;
+      const confirmed = window.confirm(
+        '確定要重置「' + stu.seat + '號 ' + stu.name + '」的自選稱呼「' + stu.callName + '」嗎？\n\n' +
+        '重置後小奇會改用預設稱呼，學生之後仍可自己再取新的。'
+      );
+      if (!confirmed) return;
+      busy = true;
+      try {
+        await apiCall('resetStudentCallName', { kid: seat });
+        stu.callName = '';
+        renderAll();
+        showToast('已重置「' + stu.name + '」的稱呼');
+      } catch (err) {
+        reportError(err, '重置稱呼失敗。');
       } finally {
         busy = false;
       }
