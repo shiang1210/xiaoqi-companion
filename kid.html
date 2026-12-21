@@ -6,10 +6,10 @@
   <title>小朋友端畫面｜小奇班級小夥伴</title>
   <meta name="referrer" content="no-referrer" />
   <script>
-    // ===== 小奇小夥伴學生端 v1.9.0（2026-12-21）=====
-    // 三檔統一 v1.9.0；前後端版本對照以老師主控台顯示為準，
+    // ===== 小奇小夥伴學生端 v1.10.0（2026-12-21）=====
+    // 三檔統一 v1.10.0；前後端版本對照以老師主控台顯示為準，
     // 變更紀錄見 CHANGELOG.md。
-    const APP_VERSION = '1.9.0';
+    const APP_VERSION = '1.10.0';
     const BUILD_DATE = '2026-12-21';
     // ===== 老師部署設定（請在這裡貼上網址）=====
     // GAS_API_URL：Apps Script Web App 部署網址，結尾必須是 /exec。
@@ -371,7 +371,7 @@
       <div id="loginStatus" class="hidden" role="status" aria-live="polite"></div>
       <div id="googleLoginButton"></div>
       <p style="font-size:12px;margin-top:18px">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
-      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.9.0（2026-12-21）</p>
+      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.10.0（2026-12-21）</p>
     </div>
   </section>
 
@@ -849,7 +849,8 @@
     }
 
     function isValidKid(value) {
-      return Number.isInteger(value) && value >= 1 && value <= 8;
+      // 座號可擴充（老師/新增人員 9、10、11…），上限 30，與後端一致。
+      return Number.isInteger(value) && value >= 1 && value <= 30;
     }
 
     // ?kid= 只作預選／核對座號，不構成驗證；舊 token 參數一律忽略並移除。
@@ -858,7 +859,7 @@
       try {
         const url = new URL(window.location.href);
         const kidRaw = url.searchParams.get('kid');
-        if (kidRaw !== null && /^[1-8]$/.test(kidRaw.trim())) expected = Number(kidRaw.trim());
+        if (kidRaw !== null && /^[1-9][0-9]?$/.test(kidRaw.trim()) && Number(kidRaw.trim()) <= 30) expected = Number(kidRaw.trim());
         if (url.searchParams.has('token')) {
           url.searchParams.delete('token');
           history.replaceState(null, '', url.pathname + url.search + url.hash);
