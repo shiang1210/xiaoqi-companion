@@ -6,11 +6,11 @@
   <title>小朋友端畫面｜小奇班級小夥伴</title>
   <meta name="referrer" content="no-referrer" />
   <script>
-    // ===== 小奇小夥伴學生端 v1.8.1（2026-12-20）=====
-    // 學生端獨立改版：teacher.html、Code.gs 維持 v1.7.0，
-    // 前後端版本對照以老師主控台顯示為準，變更紀錄見 CHANGELOG.md。
-    const APP_VERSION = '1.8.1';
-    const BUILD_DATE = '2026-12-20';
+    // ===== 小奇小夥伴學生端 v1.9.0（2026-12-21）=====
+    // 三檔統一 v1.9.0；前後端版本對照以老師主控台顯示為準，
+    // 變更紀錄見 CHANGELOG.md。
+    const APP_VERSION = '1.9.0';
+    const BUILD_DATE = '2026-12-21';
     // ===== 老師部署設定（請在這裡貼上網址）=====
     // GAS_API_URL：Apps Script Web App 部署網址，結尾必須是 /exec。
     // KID_BASE_URL：kid.html 公開網址；連結只含 ?kid=座號，不含 Token，座號不構成驗證。
@@ -367,11 +367,11 @@
       <img id="loginXiaoqi" alt="" aria-hidden="true" style="height:118px;width:auto;margin:0 auto;display:block" />
       <h1>嗨，我是小奇！</h1>
       <p>請用老師幫你設定的「學生帳號（學校信箱）」登入，進來我的房間玩。</p>
-      <p style="font-size:13.5px">老師要先把你的學校信箱設定到你的座號，才能進來玩。還沒設定的帳號，就算能登入 Google，也還不能使用小奇喔，請請老師幫忙確認。</p>
+      <p style="font-size:13.5px">老師要先把你的帳號設定到你的座號、並加入測試名單，才能進來玩。還沒設定的帳號，就算能登入 Google，也還不能使用小奇喔，請請老師幫忙確認。</p>
       <div id="loginStatus" class="hidden" role="status" aria-live="polite"></div>
       <div id="googleLoginButton"></div>
       <p style="font-size:12px;margin-top:18px">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
-      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.8.1（2026-12-20）</p>
+      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.9.0（2026-12-21）</p>
     </div>
   </section>
 
@@ -815,7 +815,7 @@
     const SESSION_KEY = 'xiaoqi_student_session_v2';
     const LEGACY_SESSION_KEY = 'xiaoqi_kid_session_v1';
     const THEMES = ['sun', 'mint', 'sky', 'berry'];
-    const ALLOWED_GOOGLE_DOMAIN = 'hlc.edu.tw';
+    // v1.9.0：不設 hosted_domain，老師帳號/額外允許人員也能選帳號登入；授權由後端把關。
 
     function escapeHtml(str) {
       return String(str == null ? '' : str)
@@ -1059,7 +1059,7 @@
         }, extra || {}));
       } catch (err) {
         if (err && (err.code === 'UNAUTHORIZED' || err.code === 'SEAT_MISMATCH')) {
-          logoutStudent('登入已經失效了，請用自己的學生帳號（學校信箱）重新登入。');
+          logoutStudent('登入已經失效了，請用老師幫你設定的帳號重新登入。');
         }
         throw err;
       }
@@ -1109,7 +1109,7 @@
           try { google.accounts.id.disableAutoSelect(); } catch (e) {}
         }
         setLoginStatus((err && err.message) ||
-          '這個帳號還不能使用小奇。請確認是老師幫你設定的學生帳號（學校信箱），或請老師幫忙確認。');
+          '這個帳號還不能使用小奇。請請老師確認你的帳號已預設到座號，並已加入測試名單。');
         initGoogleLogin();
       } finally {
         loginInProgress = false;
@@ -1133,7 +1133,6 @@
           client_id: GOOGLE_CLIENT_ID.trim(),
           callback: handleGoogleCredential,
           auto_select: false,
-          hosted_domain: ALLOWED_GOOGLE_DOMAIN,
           cancel_on_tap_outside: true
         });
         gisInitialized = true;

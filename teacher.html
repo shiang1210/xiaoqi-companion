@@ -6,9 +6,9 @@
   <meta name="referrer" content="no-referrer" />
   <title>老師主控台｜二年級班級小夥伴</title>
   <script>
-    // ===== 小奇小夥伴老師端 v1.7.1（2026-12-21）=====
-    // 版本對照：老師端 v1.7.1、後端 Code.gs v1.7.0（修訂號不同不警告）、學生端 kid.html 獨立版號。變更紀錄見 CHANGELOG.md。
-    const APP_VERSION='1.7.1';
+    // ===== 小奇小夥伴老師端 v1.9.0（2026-12-21）=====
+    // 版本對照：三檔統一 v1.9.0。變更紀錄見 CHANGELOG.md。
+    const APP_VERSION='1.9.0';
     const BUILD_DATE='2026-12-21';
     // ===== 部署設定區（部署前請改這兩行，不要把密碼或密鑰寫在這裡）=====
     const GAS_API_URL='https://script.google.com/macros/s/AKfycbz4ApWXdIvTMYpE1DKWHOr34HLR7u3cnpEUYnQP06s8tYEno1hbVFqyBxorogfxTfAS-Q/exec';
@@ -132,7 +132,7 @@
       <p class="mt-5 text-sm leading-relaxed text-slate-500">
         只有後端管理者白名單內的 Google 帳號能登入；白名單只存在 Apps Script 指令碼屬性，不在這個公開頁面裡。登入憑證只送後端驗證、不儲存；工作階段只保留在目前分頁。
       </p>
-      <p class="mt-4 text-center"><span class="version-chip" id="loginVersionLabel">老師端 v1.7.0・後端查詢中…</span></p>
+      <p class="mt-4 text-center"><span class="version-chip" id="loginVersionLabel">老師端 v1.9.0・後端查詢中…</span></p>
     </div>
   </section>
 
@@ -146,8 +146,8 @@
           </div>
           <div>
             <h1 class="text-2xl font-black tracking-tight text-slate-900">老師主控台</h1>
-            <p class="text-base font-medium text-slate-600">管理學生帳號（學校信箱）、小朋友連結與對話紀錄</p>
-            <p class="mt-1.5"><span class="version-chip" id="appVersionLabel">老師端 v1.7.0・後端查詢中…</span></p>
+            <p class="text-base font-medium text-slate-600">管理學生帳號、小朋友連結與對話紀錄（老師帳號也可預設到模擬座號）</p>
+            <p class="mt-1.5"><span class="version-chip" id="appVersionLabel">老師端 v1.9.0・後端查詢中…</span></p>
           </div>
         </div>
 
@@ -266,7 +266,17 @@
               </button>
             </div>
           </div>
-          <p class="mt-3 text-sm leading-relaxed text-slate-500">請逐座號設定「學生帳號（學校信箱）」。Google 驗證後的信箱必須精確對應唯一座號才能使用；未設定的學校帳號也會被拒絕，不會自動開通。信箱是學生個人資料，請勿公開張貼。學生端只有一個共用連結與 QR Code（不帶座號、不含 Token）；掃描後用老師預設的 Google 帳號登入，系統自動對應座號，連結本身不能登入。</p>
+          <p class="mt-3 text-sm leading-relaxed text-slate-500">請逐座號設定「學生帳號（登入信箱）」。Google 驗證後的信箱必須精確對應唯一座號才能使用；未設定的帳號也會被拒絕，不會自動開通。可預設的信箱：學校網域學生、管理者白名單（老師帳號模擬學生）、或試算表選單「設定學生額外允許信箱」加入的人員。信箱是個人資料，請勿公開張貼。學生端只有一個共用連結與 QR Code（不帶座號、不含 Token）；掃描後用老師預設的 Google 帳號登入，系統自動對應座號，連結本身不能登入。</p>
+          <div class="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <p class="text-base font-black text-amber-900">新增人員檢查清單</p>
+            <ol class="mt-1.5 list-decimal space-y-1 pl-5 text-sm leading-relaxed text-amber-900">
+              <li>在下方座號卡預設該人員的登入信箱（非學校網域者，先在試算表選單「設定學生額外允許信箱」加入；老師帳號已在管理者白名單可直接預設）。</li>
+              <li>到 Google 後台加入測試帳號：Google Cloud Console → Google Auth Platform → 目標對象 → 測試使用者，加入這個信箱，否則登入會被封鎖（403）。</li>
+              <li>學生掃 QR Code，用該帳號登入，系統自動對應座號。</li>
+              <li>老師模擬學生請用專用座號（如 S08），測完清除該座號紀錄，研究匯出排除模擬座號。</li>
+            </ol>
+            <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer" class="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-4 py-2 text-sm font-bold text-white hover:bg-amber-700">開啟 Google 後台（測試使用者）</a>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 gap-3.5 md:grid-cols-2" id="studentCardsGrid"></div>
@@ -380,6 +390,18 @@
     </div>
   </div>
   <div id="qrPrintArea"></div>
+
+  <!-- 儲存信箱後提醒：OAuth 測試中，必須到 Google 後台加測試使用者 -->
+  <div id="testUserReminderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-labelledby="testUserReminderTitle">
+    <div class="w-full max-w-lg rounded-3xl bg-white p-6 shadow-xl sm:p-7">
+      <h2 id="testUserReminderTitle" class="text-xl font-black text-slate-900">提醒：到 Google 後台加入測試帳號</h2>
+      <p class="mt-3 text-base leading-relaxed text-slate-700">已儲存座號信箱 <strong id="testUserReminderEmail" class="break-all"></strong>。還差一步：請到 <strong>Google Cloud Console → Google Auth Platform → 目標對象 → 測試使用者</strong>，加入這個信箱，否則登入會被封鎖（403）。老師帳號模擬學生也一樣要加。</p>
+      <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-5 py-2.5 text-base font-bold text-white hover:bg-indigo-700">開啟 Google 後台</a>
+        <button type="button" id="btnTestUserReminderClose" class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-2.5 text-base font-bold text-slate-700 hover:bg-slate-50">知道了</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     'use strict';
@@ -904,17 +926,18 @@
 
             <div class="rounded-xl border border-emerald-100 bg-emerald-50/50 p-2.5">
               <div class="mb-1 flex items-center justify-between gap-2">
-                <label for="google-email-${escapeHtml(seat)}" class="text-[13px] font-bold text-emerald-800">學生帳號（學校信箱）</label>
+                <label for="google-email-${escapeHtml(seat)}" class="text-[13px] font-bold text-emerald-800">學生帳號（登入信箱）</label>
                 <span class="rounded-full px-2 py-0.5 text-[13px] font-bold ${s.googleBound ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${s.googleBound ? '已綁定 Google' : '尚未綁定'}</span>
               </div>
               <div class="flex gap-1.5">
-                <input id="google-email-${escapeHtml(seat)}" type="email" data-seat="${escapeHtml(seat)}" value="${escapeHtml(s.googleEmail || '')}" maxlength="254" placeholder="participant@hlc.edu.tw" autocomplete="off"
-                  aria-label="${escapeHtml(seat)}號學生帳號（學校信箱）"
+                <input id="google-email-${escapeHtml(seat)}" type="email" data-seat="${escapeHtml(seat)}" value="${escapeHtml(s.googleEmail || '')}" maxlength="254" placeholder="student@hlc.edu.tw 或老師帳號" autocomplete="off"
+                  aria-label="${escapeHtml(seat)}號學生帳號（登入信箱）"
                   class="stu-google-email min-w-0 flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-800 focus:border-emerald-500 focus:outline-none" />
                 <button type="button" data-save-email-seat="${escapeHtml(seat)}" class="save-email-btn shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[13px] font-bold text-white hover:bg-emerald-700">儲存</button>
                 <button type="button" data-reset-binding-seat="${escapeHtml(seat)}" class="reset-binding-btn shrink-0 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-[13px] font-bold text-rose-700 hover:bg-rose-50" title="清除 Google 綁定並撤銷目前工作階段">重置綁定</button>
               </div>
-              <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">${s.googleEmail ? '只有這個信箱登入後能使用此座號。更改信箱會清除綁定並讓舊登入失效。' : '尚未設定：這個座號目前不能登入使用，請先填入老師核准的學校信箱。'}</p>
+              <p class="mt-1.5 text-[13px] leading-relaxed text-slate-500">${s.googleEmail ? '只有這個信箱登入後能使用此座號。更改信箱會清除綁定並讓舊登入失效。' : '尚未設定：這個座號目前不能登入使用，請先填入老師核准的登入信箱。'}</p>
+              <p class="mt-1 text-[13px] font-bold leading-relaxed text-amber-700">新增/更換人員提醒：除了在這裡預設信箱，還要到 Google 後台（Google Auth Platform → 目標對象 → 測試使用者）加入測試帳號，否則登入會被封鎖（403）。</p>
             </div>
 
             <div class="flex items-center justify-between gap-2 rounded-xl border border-amber-100 bg-amber-50/60 p-2.5">
@@ -1229,7 +1252,7 @@
         return;
       }
       const confirmed = window.confirm(
-        '確定要把「' + stu.seat + '號 ' + stu.name + '」的學生帳號（學校信箱）' +
+        '確定要把「' + stu.seat + '號 ' + stu.name + '」的學生帳號（登入信箱）' +
         (email ? '設定為 ' + email : '清空') + '嗎？\n\n' +
         '更改後會清除原 Google 綁定，並讓目前登入立即失效；' +
         '只有新設定的信箱下次登入才能使用這個座號。'
@@ -1246,6 +1269,7 @@
         stu.googleBound = Boolean(result.googleBound);
         renderAll();
         showToast(email ? '已設定「' + stu.name + '」的學生帳號' : '已清空「' + stu.name + '」的學生帳號');
+        if (email) showTestUserReminder(email);
       } catch (err) {
         if (input) input.value = stu.googleEmail || '';
         reportError(err, '學生帳號儲存失敗。');
@@ -1260,7 +1284,7 @@
       if (!stu || busy) return;
       const confirmed = window.confirm(
         '確定要重置「' + stu.seat + '號 ' + stu.name + '」的 Google 綁定嗎？\n\n' +
-        '目前登入會立即失效。下次仍須用老師設定的學生帳號（學校信箱）登入，成功後才重新綁定。'
+        '目前登入會立即失效。下次仍須用老師設定的學生帳號（登入信箱）登入，成功後才重新綁定。'
       );
       if (!confirmed) return;
       busy = true;
@@ -1511,6 +1535,22 @@
       window.print();
     }
 
+    function showTestUserReminder(email) {
+      const modal = document.getElementById('testUserReminderModal');
+      const label = document.getElementById('testUserReminderEmail');
+      if (!modal) return;
+      if (label) label.textContent = email || '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function hideTestUserReminder() {
+      const modal = document.getElementById('testUserReminderModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     // 綁定防呆：元素缺失只警告，不中斷後續綁定（QR modal 曾因此全失效）。
     function on(id, eventName, handler) {
       const el = document.getElementById(id);
@@ -1550,8 +1590,12 @@
       on('qrModal', 'click', e => {
         if (e.target.id === 'qrModal') hideQrModal();
       });
+      on('btnTestUserReminderClose', 'click', hideTestUserReminder);
+      on('testUserReminderModal', 'click', e => {
+        if (e.target.id === 'testUserReminderModal') hideTestUserReminder();
+      });
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') hideQrModal();
+        if (e.key === 'Escape') { hideQrModal(); hideTestUserReminder(); }
       });
 
       on('btnCopyTranscript', 'click', () => {
