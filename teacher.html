@@ -6,10 +6,10 @@
   <meta name="referrer" content="no-referrer" />
   <title>老師主控台｜二年級班級小夥伴</title>
   <script>
-    // ===== 小奇小夥伴老師端 v1.10.0（2026-12-21）=====
-    // 版本對照：三檔統一 v1.10.0。變更紀錄見 CHANGELOG.md。
-    const APP_VERSION='1.10.0';
-    const BUILD_DATE='2026-12-21';
+    // ===== 小奇小夥伴老師端 v1.11.0（2026-12-23）=====
+    // 版本對照：三檔統一 v1.11.0。變更紀錄見 CHANGELOG.md。
+    const APP_VERSION='1.11.0';
+    const BUILD_DATE='2026-12-23';
     // ===== 部署設定區（部署前請改這兩行，不要把密碼或密鑰寫在這裡）=====
     const GAS_API_URL='https://script.google.com/macros/s/AKfycbz4ApWXdIvTMYpE1DKWHOr34HLR7u3cnpEUYnQP06s8tYEno1hbVFqyBxorogfxTfAS-Q/exec';
     const KID_BASE_URL='https://shiang1210.github.io/xiaoqi-companion/kid.html';
@@ -1002,6 +1002,37 @@
       return min > 0 ? (min + ' 分 ' + rest + ' 秒') : (rest + ' 秒');
     }
 
+    // 深層結構化摘要（v1.11.0）：有 structured 就分欄呈現，
+    // 舊紀錄無 structured 時 fallback 純文字 summary。
+    function structuredSummaryHtml(live) {
+      const st = live && live.structured;
+      if (!st || typeof st !== 'object') return '';
+      const rows = [];
+      const row = (label, value) => {
+        if (value) rows.push('<p class="chat-text mt-1 text-slate-800"><span class="font-black text-slate-900">'
+          + label + '：</span>' + escapeHtml(value) + '</p>');
+      };
+      row('主題', st.topic);
+      const emo = st.emotionArc || {};
+      const emoText = [emo.start, emo.middle, emo.end].filter(Boolean).join(' → ');
+      row('情緒變化', emoText);
+      if (Array.isArray(st.keyEvents) && st.keyEvents.length) {
+        rows.push('<p class="chat-text mt-1 font-black text-slate-900">關鍵事件：</p><ul class="chat-text list-disc pl-6 text-slate-800">'
+          + st.keyEvents.map(e => '<li>' + escapeHtml(e) + '</li>').join('') + '</ul>');
+      }
+      if (Array.isArray(st.quotes) && st.quotes.length) {
+        rows.push('<p class="chat-text mt-1 font-black text-slate-900">學生原句：</p><ul class="chat-text list-disc pl-6 text-slate-800">'
+          + st.quotes.map(q => '<li>「' + escapeHtml(q) + '」</li>').join('') + '</ul>');
+      }
+      const guidance = st.guidance || {};
+      row('引導策略', guidance.strategy);
+      row('學生反應', guidance.studentResponse);
+      row('學到／卡住', st.learnedOrStuck);
+      row('衝突事實', st.conflictFacts);
+      row('後續追蹤', st.followUp);
+      return rows.join('');
+    }
+
     function messageDisplayText(m) {
       const live = parseLiveSession(m);
       if (live) return '🎙 語音對談摘要：' + String(live.summary || '');
@@ -1087,7 +1118,7 @@
                     ${live && live.summaryOk === false ? '<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-black text-amber-800">未產生摘要</span>' : ''}
                     <span class="text-sm font-bold text-slate-500">${metaParts.join('・')}</span>
                   </div>
-                  <p class="chat-text mt-1.5 font-medium text-slate-800">${escapeHtml(summary)}</p>
+                  ${structuredSummaryHtml(live) || '<p class="chat-text mt-1.5 font-medium text-slate-800">' + escapeHtml(summary) + '</p>'}
                 </div>
               </div>
             `;
@@ -1425,6 +1456,10 @@
         (Array.isArray(stu.messages) ? stu.messages : []).forEach(m => {
           const live = parseLiveSession(m);
           if (live) {
+            const st = (live.structured && typeof live.structured === 'object')
+              ? live.structured : {};
+            const emo = st.emotionArc || {};
+            const guidance = st.guidance || {};
             rows.push([
               live.studentCode || code,
               live.sessionId || '',
@@ -1434,11 +1469,20 @@
               Number(live.turns) || 0,
               live.attention ? 'true' : 'false',
               live.summaryOk ? 'true' : 'false',
-              String(live.summary || '')
+              String(live.summary || ''),
+              String(st.topic || ''),
+              String(emo.start || ''),
+              String(emo.middle || ''),
+              String(emo.end || ''),
+              Array.isArray(st.keyEvents) ? st.keyEvents.join('；') : '',
+              Array.isArray(st.quotes) ? st.quotes.join('；') : '',
+              String(guidance.strategy || ''),
+              String(st.followUp || '')
             ]);
           } else if (m.eventType === 'live_summary') {
             rows.push([code, '', '', m.time || '', 0, 0, 'false', 'true',
-              String(m.text || '').replace(/^語音對談摘要：/, '')]);
+              String(m.text || '').replace(/^語音對談摘要：/, ''),
+              '', '', '', '', '', '', '', '']);
           }
         });
       });
@@ -1453,12 +1497,14 @@
       }
       const confirmed = window.confirm(
         '匯出研究資料：全部座號的語音對談摘要，一筆一列。\n\n'
-        + '只含學生代碼（如 S01、S09）、sessionId、時間、時長、回合數與摘要，'
+        + '只含學生代碼（如 S01、S09）、sessionId、時間、時長、回合數、摘要與結構化欄位（含限量學生原句），'
         + '不含姓名、信箱或逐字稿。確定要下載嗎？'
       );
       if (!confirmed) return;
       const headers = ['studentCode', 'sessionId', 'startedAt', 'endedAt',
-        'durationSec', 'turns', 'attention', 'summaryOk', 'summary'];
+        'durationSec', 'turns', 'attention', 'summaryOk', 'summary',
+        'topic', 'emotionStart', 'emotionMiddle', 'emotionEnd',
+        'keyEvents', 'quotes', 'guidanceStrategy', 'followUp'];
       const csv = '\uFEFF' + [headers].concat(rows)
         .map(row => row.map(csvCell).join(','))
         .join('\r\n');

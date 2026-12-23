@@ -6,11 +6,11 @@
   <title>小朋友端畫面｜小奇班級小夥伴</title>
   <meta name="referrer" content="no-referrer" />
   <script>
-    // ===== 小奇小夥伴學生端 v1.10.0（2026-12-21）=====
-    // 三檔統一 v1.10.0；前後端版本對照以老師主控台顯示為準，
+    // ===== 小奇小夥伴學生端 v1.11.0（2026-12-23）=====
+    // 三檔統一 v1.11.0；前後端版本對照以老師主控台顯示為準，
     // 變更紀錄見 CHANGELOG.md。
-    const APP_VERSION = '1.10.0';
-    const BUILD_DATE = '2026-12-21';
+    const APP_VERSION = '1.11.0';
+    const BUILD_DATE = '2026-12-23';
     // ===== 老師部署設定（請在這裡貼上網址）=====
     // GAS_API_URL：Apps Script Web App 部署網址，結尾必須是 /exec。
     // KID_BASE_URL：kid.html 公開網址；連結只含 ?kid=座號，不含 Token，座號不構成驗證。
@@ -371,7 +371,7 @@
       <div id="loginStatus" class="hidden" role="status" aria-live="polite"></div>
       <div id="googleLoginButton"></div>
       <p style="font-size:12px;margin-top:18px">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
-      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.10.0（2026-12-21）</p>
+      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.11.0（2026-12-23）</p>
     </div>
   </section>
 
@@ -2364,8 +2364,15 @@
         setPose('chat'); // 新沙發坐姿面對使用者
         setBubble('我在聽你說，慢慢來就好。');
       } else if (!roomPaused && !roomPanelOpen) {
-        setBubble('聊完了，我繼續在房間裡逛逛。');
-        scheduleNextActivity(2200);
+        if (liveClosingLine) {
+          setPose('wave');
+          setBubble(liveClosingLine);
+          liveClosingLine = '';
+          scheduleNextActivity(6000);
+        } else {
+          setBubble('聊完了，我繼續在房間裡逛逛。');
+          scheduleNextActivity(2200);
+        }
       }
     }
     // 場景氛圍（v1.7.0 輕量版）：sunny/warm/dream，選擇記錄後端。
@@ -2713,6 +2720,32 @@
     let liveTurnCount = 0;
     let liveConnectedOnce = false;
     let liveSummarySent = false;
+    let liveClosingLine = '';
+    // Live 結束的情境內收尾（v1.11.0）：只說小奇會說的話，
+    // 不出現摘要／紀錄／保存等出戲字句，紀錄在背景默默送出。
+    const LIVE_CLOSING_LINES = [
+      '今天聊得很開心，下次見！',
+      '我會記得今天的事喔。',
+      '謝謝你陪我聊天，休息一下吧！',
+      '下次再跟我說說你的事喔。',
+      '我先在房間裡逛逛，等你回來！'
+    ];
+    function pickLiveClosingLine(durationSec) {
+      if (durationSec >= 180) return LIVE_CLOSING_LINES[1];
+      if (durationSec > 0 && durationSec < 45) return LIVE_CLOSING_LINES[4];
+      return LIVE_CLOSING_LINES[Math.floor(Math.random() * LIVE_CLOSING_LINES.length)];
+    }
+    // 逐字稿送出上限 24000 字（與後端一致）；超過時保留頭尾並標記
+    // 中段省略，不要只取前段。後端會再分段摘要。
+    function buildLiveTranscriptForSummary(lines) {
+      const full = lines.join('\n');
+      const LIMIT = 24000;
+      if (full.length <= LIMIT) return full;
+      const marker = '\n【中段省略】\n';
+      const headLength = 12000;
+      const tailLength = LIMIT - headLength - marker.length;
+      return full.slice(0, headLength) + marker + full.slice(full.length - tailLength);
+    }
     let lastGuideAction = 'mic'; // 'mic' | 'cam'
     let guideSelectedOs = 'desktop';
 
@@ -3082,7 +3115,8 @@
       liveAiMsgIdx = -1;
     }
 
-    // 對談結束後收合逐字字幕訊息，只留摘要，避免畫面留整段逐字稿。
+    // 對談結束後收合逐字字幕訊息，避免畫面留整段逐字稿；
+    // 前台不顯示摘要（v1.11.0 沉浸收尾），紀錄只在背景送出。
     function removeLiveCaptionMessages() {
       chatMessages = chatMessages.filter(m => !m.live);
       liveKidMsgIdx = -1;
@@ -3091,16 +3125,16 @@
     }
 
     /**
-     * 結束 Live 後送出對談紀錄：後端轉成一筆 live_session JSON 摘要，
-     * 逐字稿不落盤。只要真的連上過（setupComplete），即使沒有字幕
-     * 也送出，後端寫佔位摘要，確保每次對談都有一筆。
-     * 失敗自動重試一次，仍失敗明確 toast，不再靜默吞錯。
-     * pagehide 時改用 sendBeacon（同格式 payload、text/plain），
-     * 並以 liveSummarySent 旗標防止重複送。
+     * 結束 Live 後在背景送出對談紀錄：後端轉成一筆 live_session
+     * 深層結構化摘要，逐字稿不落盤。只要真的連上過
+     * （setupComplete），即使沒有字幕也送出，後端寫佔位紀錄。
+     * 前台只顯示小奇情境內收尾泡泡，不跳摘要／保存字句；
+     * 送出失敗只寫 console，不假裝已保存、也不打擾情境。
+     * pagehide 時改用 sendBeacon，liveSummarySent 防重複送。
      */
     function liveSendSummary(useBeacon) {
       liveFlushTurn();
-      const transcript = liveSessionLines.join('\n').slice(0, 6000);
+      const transcript = buildLiveTranscriptForSummary(liveSessionLines);
       const connected = liveConnectedOnce;
       const startedMs = liveStartedAtMs;
       const turns = liveTurnCount;
@@ -3113,8 +3147,12 @@
       removeLiveCaptionMessages();
       if (liveSummarySent) return;
       if (!connected && !transcript) return; // 從未連上：沒有對談，不寫紀錄
+      if (connected) {
+        liveClosingLine = pickLiveClosingLine(
+          startedMs ? Math.max(0, Math.round((Date.now() - startedMs) / 1000)) : 0);
+      }
       if (!session || !isApiConfigured()) {
-        showToast('摘要保存失敗，請告訴老師');
+        console.warn('Live 對談紀錄未能送出：尚未登入或後端未設定');
         return;
       }
       liveSummarySent = true;
@@ -3137,20 +3175,8 @@
       const attempt = () => postToBackend(payload);
       attempt()
         .catch(() => attempt())
-        .then(data => {
-          // 共用裝置：已登出或換人時不把摘要塞回聊天畫面。
-          if (seat === kidId && canUseApi() && data && data.summary) {
-            chatMessages.push({
-              role: 'ai',
-              text: '語音對談摘要：' + String(data.summary),
-              time: nowClock(),
-              liveSummary: true
-            });
-            renderChat();
-          }
-          showToast('對談摘要已保存');
-        })
-        .catch(() => showToast('摘要保存失敗，請告訴老師'));
+        .then(() => { /* 背景送出完成，前台不顯示任何紀錄字句 */ })
+        .catch(err => console.warn('Live 對談紀錄送出失敗', err));
     }
 
     function stopLiveConversation(sendSummary, useBeacon) {
@@ -3277,7 +3303,7 @@
             }
             if (liveMode) {
               stopLiveConversation(true);
-              showToast('即時對談結束，正在整理摘要…');
+              /* 結束收尾由小奇泡泡呈現，不跳技術字句 */
             }
           };
         });
@@ -3341,7 +3367,7 @@
     function toggleMicListening(switchToChatAfter) {
       if (liveMode || liveStarting) {
         stopLiveConversation(true);
-        showToast('已結束即時對談，正在整理摘要…');
+        /* 結束收尾由小奇泡泡呈現，不跳技術字句 */
         return;
       }
       if (voiceConversationMode || isListeningMic) {
@@ -3353,7 +3379,7 @@
     }
 
     window.addEventListener('pagehide', () => {
-      // 離開頁面也要保存對談摘要：以 sendBeacon 送出，避免 fetch 被取消。
+      // 離開頁面也要送出對談紀錄：以 sendBeacon 送出，避免 fetch 被取消。
       stopCameraAndMic(true);
       // 共用裝置安全：離開頁面即清除小奇工作階段（不登出 Google 本身）。
       clearStoredSession();
