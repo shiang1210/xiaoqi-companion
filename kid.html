@@ -6,10 +6,10 @@
   <title>小朋友端畫面｜小奇班級小夥伴</title>
   <meta name="referrer" content="no-referrer" />
   <script>
-    // ===== 小奇小夥伴學生端 v1.11.0（2026-12-23）=====
-    // 三檔統一 v1.11.0；前後端版本對照以老師主控台顯示為準，
+    // ===== 小奇小夥伴學生端 v1.12.0（2026-12-23）=====
+    // 三檔統一 v1.12.0；前後端版本對照以老師主控台顯示為準，
     // 變更紀錄見 CHANGELOG.md。
-    const APP_VERSION = '1.11.0';
+    const APP_VERSION = '1.12.0';
     const BUILD_DATE = '2026-12-23';
     // ===== 老師部署設定（請在這裡貼上網址）=====
     // GAS_API_URL：Apps Script Web App 部署網址，結尾必須是 /exec。
@@ -371,7 +371,7 @@
       <div id="loginStatus" class="hidden" role="status" aria-live="polite"></div>
       <div id="googleLoginButton"></div>
       <p style="font-size:12px;margin-top:18px">共用裝置請不要讓瀏覽器自動登入別人的帳號。玩完請點「登出／換帳號」；這會清除小奇的工作階段，但不會登出 Google 本身。</p>
-      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.11.0（2026-12-23）</p>
+      <p id="appVersionLabel" style="font-size:12px;margin-top:10px;opacity:.75">學生端 v1.12.0（2026-12-23）</p>
     </div>
   </section>
 
@@ -412,13 +412,13 @@
 
         <div class="mirror-frame" id="mirrorFrame" data-x="15" data-y="31" data-w="12" data-h="19" aria-hidden="true">
           <video id="kidCameraVideo" autoplay playsinline muted class="mirror-video hidden"></video>
-          <span id="camLiveBadge" class="hidden">鏡頭中</span>
+          <span id="camLiveBadge" class="hidden">照鏡子中</span>
         </div>
 
         <button type="button" class="hotspot" data-hotspot="story" data-x="15" data-y="52" data-w="17" data-h="30" aria-label="書架：聽故事">
           <span class="hs-label">📖 聽故事</span>
         </button>
-        <button type="button" class="hotspot" data-hotspot="mirror" data-x="15" data-y="31" data-w="12" data-h="19" aria-label="小鏡子：開關本機鏡頭預覽">
+        <button type="button" class="hotspot" data-hotspot="mirror" data-x="15" data-y="31" data-w="12" data-h="19" aria-label="小鏡子：照鏡子，小奇看不到這個畫面">
           <span class="hs-label">🪞 鏡子</span>
         </button>
         <button type="button" class="hotspot" data-hotspot="homework" data-x="36" data-y="35" data-w="25" data-h="27" aria-label="書桌：寫功課，拍照問功課">
@@ -527,12 +527,12 @@
           <div id="chatMessages" class="chat-scroll flex-1 overflow-y-auto p-4 space-y-3 bg-orange-50/30" aria-live="polite"></div>
 
           <div class="border-t border-orange-100 bg-white px-3 pt-2.5 pb-2">
-            <p class="text-[11px] font-bold text-slate-400 mb-1.5">不用打字，直接點按鈕聊天；拍照問功課的照片只用來回答問題，不會保存喔。</p>
+            <p class="text-[11px] font-bold text-slate-400 mb-1.5">不用打字，直接點按鈕聊天；拍照問功課的照片會傳給小奇看題目，不會保存，只拍題目不拍臉喔。</p>
             <div class="flex flex-wrap gap-1.5" id="chatQuickButtons"></div>
           </div>
 
           <form id="chatForm" class="flex items-center gap-2 border-t border-stone-100 bg-stone-50/70 p-2.5">
-            <button type="button" id="btnChatPhoto" class="kid-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-100" aria-label="拍照問功課" title="拍照問功課（照片只用來回答問題，不會保存）">
+            <button type="button" id="btnChatPhoto" class="kid-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-sky-600 hover:bg-sky-100" aria-label="拍照問功課" title="拍照問功課（照片會傳給小奇看題目，不會保存；只拍題目不拍臉）">
               <i data-lucide="camera" class="h-4 w-4"></i>
             </button>
             <input id="chatPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" aria-label="選擇功課照片" />
@@ -559,6 +559,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2.5" id="storySelector"></div>
+        <button type="button" id="btnNewStory" class="kid-btn w-full rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm font-black text-emerald-700 hover:bg-emerald-100">✨ 請小奇想一個新故事</button>
 
         <div class="flex-1 rounded-[1.75rem] border-2 border-emerald-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-4">
           <div>
@@ -643,6 +644,7 @@
           </div>
         </div>
 
+        <button type="button" id="btnNewMelody" class="kid-btn w-full rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50 px-4 py-2.5 text-sm font-black text-sky-700 hover:bg-sky-100">🎶 請小奇作一首新旋律</button>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="musicTrackList"></div>
       </section>
 
@@ -683,6 +685,21 @@
               <i data-lucide="arrow-right" class="h-4 w-4"></i>
             </button>
           </div>
+          <div class="border-t border-dashed border-pink-200 pt-4 text-center space-y-3">
+            <button type="button" id="btnNewRiddle" class="kid-btn inline-flex items-center justify-center gap-2 rounded-full border-2 border-pink-200 bg-pink-50 px-5 py-2.5 text-sm font-black text-pink-700 hover:bg-pink-100">🧩 玩猜謎：請小奇出題</button>
+            <div id="riddleBox" class="hidden mx-auto max-w-md space-y-3">
+              <p id="riddleQuestion" class="text-lg font-black text-slate-900"></p>
+              <p id="riddleHintText" class="hidden rounded-2xl bg-sky-50 border border-sky-200 px-4 py-2 text-sm font-bold text-sky-800"></p>
+              <div id="riddleAnswerBox" class="hidden rounded-2xl border-2 border-amber-200 bg-amber-50 p-4">
+                <p class="text-xs font-bold text-amber-700 mb-1">猜謎答案揭曉！</p>
+                <p id="riddleAnswerText" class="text-lg font-black text-slate-900"></p>
+              </div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" id="btnRiddleHint" class="kid-btn rounded-full border-2 border-sky-200 bg-white px-4 py-2 text-sm font-bold text-sky-700 hover:bg-sky-50">給我提示</button>
+                <button type="button" id="btnRevealRiddle" class="kid-btn rounded-full bg-pink-500 px-4 py-2 text-sm font-black text-white shadow-sm hover:bg-pink-600">看答案</button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -714,8 +731,8 @@
       <button type="button" id="btnEnterQuiet" class="dock-side kid-btn" aria-label="我現在想安靜休息一下">
         <i data-lucide="moon"></i><span>安靜休息</span>
       </button>
-      <button type="button" id="btnToggleCamHome" class="dock-side kid-btn" aria-label="開關本機鏡頭預覽">
-        <i data-lucide="video" id="camHomeIcon"></i><span id="camHomeText">開視訊鏡頭</span>
+      <button type="button" id="btnToggleCamHome" class="dock-side kid-btn" aria-label="照鏡子：小奇看不到這個畫面，只在這台裝置上顯示">
+        <i data-lucide="video" id="camHomeIcon"></i><span id="camHomeText">照鏡子</span>
       </button>
     </nav>
     <button type="button" id="chromeHandle" aria-label="展開按鈕">•••</button>
@@ -740,7 +757,7 @@
             <i data-lucide="smartphone" class="h-5 w-5" id="guideDeviceIcon"></i>
           </span>
           <div>
-            <h3 class="text-base font-black text-slate-900" id="guideTitle">打開麥克風與鏡頭</h3>
+            <h3 class="text-base font-black text-slate-900" id="guideTitle">打開麥克風與照鏡子</h3>
             <p class="text-[11px] font-bold text-slate-500" id="guideDetectedLabel">偵測到：電腦瀏覽器</p>
           </div>
         </div>
@@ -762,7 +779,7 @@
       </div>
 
       <ol id="guideStepsList" class="mt-3 space-y-2 rounded-2xl bg-slate-50 border border-slate-100 p-3.5 text-xs sm:text-sm font-medium text-slate-700 list-decimal list-inside leading-relaxed"></ol>
-      <p class="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold leading-relaxed text-sky-900">鏡頭只會在這台裝置上本機預覽，不錄影、不上傳。語音辨識可能由瀏覽器服務處理，請老師與家長知悉；不想用的時候，也可以打字或點大按鈕聊天。</p>
+      <p class="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold leading-relaxed text-sky-900">照鏡子只會在這台裝置上顯示，小奇看不到這個畫面，不錄影、不上傳。拍照問功課不一樣：你主動拍的照片會傳給小奇看題目，但不會保存，只拍題目不拍臉。語音辨識可能由瀏覽器服務處理，請老師與家長知悉；不想用的時候，也可以打字或點大按鈕聊天。</p>
 
       <div class="mt-4 flex flex-col gap-2">
         <button type="button" id="btnGuideRetry" class="theme-accent-bg kid-btn w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-sm font-black text-white shadow-sm">
@@ -954,6 +971,41 @@
     let loginInProgress = false;
     const awardedKeys = new Set();
     const loggedEventKeys = new Set();
+    // v1.12.0 內容自動生成：生成結果只存在本次畫面，失敗退回本地固定內容。
+    let generatedJoke = null;
+    let generatedStory = null;
+    let generatedTrack = null;
+    let currentRiddle = null;
+    let riddleHintIdx = 0;
+    let jokeGenerating = false;
+    let storyGenerating = false;
+    let riddleGenerating = false;
+    let melodyGenerating = false;
+    const recentGeneratedTitles = { joke: [], story: [], riddle: [], melody: [] };
+    function rememberGeneratedTitle(type, title) {
+      const list = recentGeneratedTitles[type];
+      if (!list || !title) return;
+      list.push(String(title).slice(0, 60));
+      while (list.length > 10) list.shift();
+    }
+    // 生成請求約 12 秒逾時就退回本地內容，不讓小朋友久等。
+    async function requestGeneratedContent(type) {
+      if (!canUseApi()) throw new Error('尚未登入');
+      let timer = null;
+      try {
+        const data = await Promise.race([
+          apiPost('generateContent', { type: type, recentTitles: recentGeneratedTitles[type] || [] }),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('生成逾時')), 12000); })
+        ]);
+        if (!data || !data.content) throw new Error('生成失敗');
+        return data.content;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    function currentJoke() { return generatedJoke || JOKES[currentJokeIdx]; }
+    function activeStory() { return generatedStory || STORIES[currentStoryIdx]; }
+    function activeTrack() { return generatedTrack || MUSIC_TRACKS[currentTrackIdx]; }
 
     function canUseApi() {
       return isApiConfigured() && hasCredentials && Boolean(studentSession);
@@ -1749,7 +1801,7 @@
 
     function scheduleNextNote() {
       if (!isPlayingMusic) return;
-      const track = MUSIC_TRACKS[currentTrackIdx];
+      const track = activeTrack();
       const [freq, beats] = track.notes[noteStep % track.notes.length];
       const beatMs = (60 / track.tempo) * 1000;
       const durationSec = (beats * beatMs) / 1000;
@@ -1784,7 +1836,7 @@
       isPlayingMusic = true;
       updateMusicUI();
       scheduleNextNote();
-      const track = MUSIC_TRACKS[currentTrackIdx];
+      const track = activeTrack();
       const logKey = 'music:' + track.id;
       if (canUseApi() && !loggedEventKeys.has(logKey)) {
         loggedEventKeys.add(logKey);
@@ -1793,7 +1845,7 @@
     }
 
     function updateMusicUI() {
-      const track = MUSIC_TRACKS[currentTrackIdx];
+      const track = activeTrack();
       document.getElementById('musicMoodLabel').textContent = track.mood;
       document.getElementById('musicTitle').textContent = track.title;
       document.getElementById('musicDesc').textContent = track.desc;
@@ -1807,7 +1859,7 @@
       });
 
       document.querySelectorAll('.track-btn').forEach(btn => {
-        const active = Number(btn.dataset.trackIdx) === currentTrackIdx;
+        const active = !generatedTrack && Number(btn.dataset.trackIdx) === currentTrackIdx;
         btn.className = active
           ? 'track-btn kid-btn flex items-center gap-3 rounded-2xl border-2 border-sky-400 bg-sky-50 p-3.5 text-left shadow-sm'
           : 'track-btn kid-btn flex items-center gap-3 rounded-2xl border-2 border-stone-200 bg-white p-3.5 text-left hover:border-sky-200';
@@ -1867,7 +1919,7 @@
     function renderStorySelector() {
       const box = document.getElementById('storySelector');
       box.innerHTML = STORIES.map((s, idx) => {
-        const active = idx === currentStoryIdx;
+        const active = !generatedStory && idx === currentStoryIdx;
         return `
           <button type="button" data-sidx="${escapeHtml(idx)}" class="story-select-btn kid-btn flex items-center gap-2 rounded-2xl border-2 px-3 py-2.5 text-left ${escapeHtml(active ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-sm' : 'border-stone-200 bg-white text-slate-700')}">
             <span class="text-xl shrink-0">${escapeHtml(s.emoji)}</span>
@@ -1878,6 +1930,7 @@
       box.querySelectorAll('.story-select-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           stopSpeech();
+          generatedStory = null;
           currentStoryIdx = Number(btn.dataset.sidx);
           currentStoryPage = 0;
           renderStory();
@@ -1887,7 +1940,7 @@
 
     function renderStory() {
       renderStorySelector();
-      const s = STORIES[currentStoryIdx];
+      const s = activeStory();
       document.getElementById('storyEmoji').textContent = s.emoji;
       document.getElementById('storyTitle').textContent = s.title;
       document.getElementById('storyParagraph').textContent = s.pages[currentStoryPage];
@@ -1915,7 +1968,7 @@
               feedback.className = 'mt-2 text-xs font-bold text-emerald-700';
               feedback.textContent = '太厲害了，你聽得好認真！';
               playChime();
-              void addStar('故事答對啦！收集到 1 顆星星', 'story', s.title, 'story:' + s.id);
+              void addStar('故事答對啦！收集到 1 顆星星', 'story', s.title, 'story:' + (s.id || ('gen:' + s.title)));
             } else {
               feedback.className = 'mt-2 text-xs font-bold text-amber-700';
               feedback.textContent = '差一點點喔，再想想看另一個答案！';
@@ -1941,6 +1994,7 @@
       `).join('');
       box.querySelectorAll('.track-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          generatedTrack = null;
           currentTrackIdx = Number(btn.dataset.trackIdx);
           noteStep = 0;
           startMusic();
@@ -1949,8 +2003,9 @@
     }
 
     function renderJoke(autoSpeakNow) {
-      const j = JOKES[currentJokeIdx];
-      document.getElementById('jokeCounter').textContent = `${currentJokeIdx + 1} / ${JOKES.length}`;
+      const j = currentJoke();
+      document.getElementById('jokeCounter').textContent = generatedJoke
+        ? '小奇想的新笑話' : `${currentJokeIdx + 1} / ${JOKES.length}`;
       document.getElementById('jokeEmoji').textContent = j.emoji;
       document.getElementById('jokeTag').textContent = j.tag;
       document.getElementById('jokeQuestion').textContent = j.q;
@@ -2257,7 +2312,7 @@
     }
     function openChatAndPhoto() {
       switchView('chat');
-      showToast('只拍題目就好，不要拍到臉和名字喔。照片只用來回答問題，不會保存。');
+      showToast('只拍題目就好，不要拍到臉和名字喔。照片會傳給小奇看題目，不會保存。');
       setTimeout(() => document.getElementById('chatPhotoInput').click(), 350);
     }
     function exerciseRecommend() {
@@ -2299,7 +2354,7 @@
       openRecommend(rec[0], rec[1], rec[2]);
     }
     // v1.8.0 點物品：小奇先走過去做該互動，泡泡旁出現行動膠囊，
-    // 點膠囊才開對應真功能；不點就看小奇做事。鏡子維持直接開鏡頭。
+    // 點膠囊才開對應真功能；不點就看小奇做事。鏡子維持直接照鏡子。
     const HOTSPOT_ACTIVITY = {
       homework: 'homework', chat: 'chat', story: 'reading', music: 'music',
       exercise: 'exercise', quiet: 'rest', joke: 'joke'
@@ -2650,14 +2705,43 @@
         }
       });
       document.getElementById('btnStoryNext').addEventListener('click', () => {
-        const s = STORIES[currentStoryIdx];
+        const s = activeStory();
         stopSpeech();
         currentStoryPage = currentStoryPage < s.pages.length - 1 ? currentStoryPage + 1 : 0;
         renderStory();
       });
       document.getElementById('btnStoryReadAloud').addEventListener('click', () => {
-        const s = STORIES[currentStoryIdx];
+        const s = activeStory();
         speakText(s.pages[currentStoryPage], true);
+      });
+      document.getElementById('btnNewStory').addEventListener('click', async () => {
+        if (storyGenerating) return;
+        storyGenerating = true;
+        const btn = document.getElementById('btnNewStory');
+        btn.disabled = true;
+        btn.textContent = '小奇正在想新故事…';
+        stopSpeech();
+        try {
+          const c = await requestGeneratedContent('story');
+          if (!c.title || !Array.isArray(c.pages) || c.pages.length !== 3 || !c.quiz) throw new Error('故事格式不對');
+          generatedStory = {
+            id: '', emoji: c.emoji || '📖', title: c.title, pages: c.pages,
+            quiz: { q: c.quiz.question, options: c.quiz.options, answerIndex: c.quiz.answerIndex }
+          };
+          rememberGeneratedTitle('story', c.title);
+          currentStoryPage = 0;
+          showToast('小奇想了一個新故事！');
+        } catch (e) {
+          generatedStory = null;
+          currentStoryIdx = (currentStoryIdx + 1) % STORIES.length;
+          currentStoryPage = 0;
+          showToast('先聽一個熟悉的故事吧！');
+        } finally {
+          storyGenerating = false;
+          btn.disabled = false;
+          btn.textContent = '✨ 請小奇想一個新故事';
+          renderStory();
+        }
       });
 
       document.getElementById('btnMusicPlayPause').addEventListener('click', () => {
@@ -2668,29 +2752,134 @@
         stopMusic();
         noteStep = 0;
       });
+      document.getElementById('btnNewMelody').addEventListener('click', async () => {
+        if (melodyGenerating) return;
+        melodyGenerating = true;
+        const btn = document.getElementById('btnNewMelody');
+        btn.disabled = true;
+        btn.textContent = '小奇正在作新旋律…';
+        try {
+          const c = await requestGeneratedContent('melody');
+          if (!Array.isArray(c.notes) || c.notes.length < 16) throw new Error('旋律格式不對');
+          generatedTrack = {
+            id: 'generated', mood: '小奇新想的旋律', title: c.title || '小奇的新旋律',
+            desc: '這是小奇剛剛想出來的旋律，一起聽聽看！', emoji: '🎶',
+            tempo: c.tempo || 112, wave: c.wave === 'sine' ? 'sine' : 'triangle',
+            notes: c.notes
+          };
+          rememberGeneratedTitle('melody', generatedTrack.title);
+          noteStep = 0;
+          showToast('小奇作了一首新旋律！');
+          startMusic();
+        } catch (e) {
+          generatedTrack = null;
+          currentTrackIdx = (currentTrackIdx + 1) % MUSIC_TRACKS.length;
+          noteStep = 0;
+          showToast('先聽一首熟悉的歌吧！');
+          startMusic();
+        } finally {
+          melodyGenerating = false;
+          btn.disabled = false;
+          btn.textContent = '🎶 請小奇作一首新旋律';
+          updateMusicUI();
+        }
+      });
 
       document.getElementById('btnRevealJoke').addEventListener('click', () => {
-        const j = JOKES[currentJokeIdx];
+        const j = currentJoke();
         document.getElementById('jokeAnswerBox').classList.remove('hidden');
         document.getElementById('btnRevealJoke').classList.add('hidden');
         playChime();
         speakText(j.a);
-        void addStar('哈哈！收集到 1 顆笑聲星星', 'joke', j.q, 'joke:' + currentJokeIdx);
+        void addStar('哈哈！收集到 1 顆笑聲星星', 'joke', j.q, generatedJoke ? 'joke:gen:' + j.q : 'joke:' + currentJokeIdx);
       });
       document.getElementById('btnReadJoke').addEventListener('click', () => {
-        const j = JOKES[currentJokeIdx];
+        const j = currentJoke();
         const revealed = !document.getElementById('jokeAnswerBox').classList.contains('hidden');
         speakText(revealed ? j.q + ' ' + j.a : j.q, true);
       });
-      document.getElementById('btnNextJoke').addEventListener('click', () => {
+      document.getElementById('btnNextJoke').addEventListener('click', async () => {
+        if (jokeGenerating) return;
+        jokeGenerating = true;
+        const btn = document.getElementById('btnNextJoke');
+        btn.disabled = true;
         stopSpeech();
-        currentJokeIdx = (currentJokeIdx + 1) % JOKES.length;
-        renderJoke(false);
+        try {
+          const c = await requestGeneratedContent('joke');
+          if (!c.question || !c.answer) throw new Error('笑話格式不對');
+          generatedJoke = { emoji: c.emoji || '😄', tag: c.tag || '小奇的新笑話', q: c.question, a: c.answer };
+          rememberGeneratedTitle('joke', c.question);
+          showToast('小奇想了一個新笑話！');
+        } catch (e) {
+          generatedJoke = null;
+          currentJokeIdx = (currentJokeIdx + 1) % JOKES.length;
+        } finally {
+          jokeGenerating = false;
+          btn.disabled = false;
+          renderJoke(false);
+        }
+      });
+      document.getElementById('btnNewRiddle').addEventListener('click', async () => {
+        if (riddleGenerating) return;
+        riddleGenerating = true;
+        const btn = document.getElementById('btnNewRiddle');
+        btn.disabled = true;
+        btn.textContent = '小奇正在出題…';
+        stopSpeech();
+        try {
+          const c = await requestGeneratedContent('riddle');
+          if (!c.question || !c.answer || !Array.isArray(c.hints)) throw new Error('猜謎格式不對');
+          currentRiddle = { question: c.question, hints: c.hints, answer: c.answer };
+          rememberGeneratedTitle('riddle', c.question);
+        } catch (e) {
+          const j = JOKES[Math.floor(Math.random() * JOKES.length)];
+          currentRiddle = {
+            question: j.q,
+            hints: ['想想看跟動物或食物有關喔。', '答案就在笑話裡，慢慢猜！'],
+            answer: j.a
+          };
+        } finally {
+          riddleGenerating = false;
+          btn.disabled = false;
+          btn.textContent = '🧩 玩猜謎：請小奇出題';
+          riddleHintIdx = 0;
+          document.getElementById('riddleBox').classList.remove('hidden');
+          document.getElementById('riddleQuestion').textContent = currentRiddle.question;
+          document.getElementById('riddleHintText').classList.add('hidden');
+          document.getElementById('riddleAnswerBox').classList.add('hidden');
+          document.getElementById('btnRiddleHint').classList.remove('hidden');
+          document.getElementById('btnRevealRiddle').classList.remove('hidden');
+          speakText(currentRiddle.question);
+        }
+      });
+      document.getElementById('btnRiddleHint').addEventListener('click', () => {
+        if (!currentRiddle) return;
+        const hintEl = document.getElementById('riddleHintText');
+        if (riddleHintIdx < currentRiddle.hints.length) {
+          hintEl.textContent = '提示：' + currentRiddle.hints[riddleHintIdx];
+          hintEl.classList.remove('hidden');
+          speakText(currentRiddle.hints[riddleHintIdx]);
+          riddleHintIdx += 1;
+          if (riddleHintIdx >= currentRiddle.hints.length) {
+            document.getElementById('btnRiddleHint').classList.add('hidden');
+          }
+        }
+      });
+      document.getElementById('btnRevealRiddle').addEventListener('click', () => {
+        if (!currentRiddle) return;
+        document.getElementById('riddleAnswerText').textContent = currentRiddle.answer;
+        document.getElementById('riddleAnswerBox').classList.remove('hidden');
+        document.getElementById('btnRevealRiddle').classList.add('hidden');
+        playChime();
+        speakText(currentRiddle.answer);
+        void addStar('猜謎完成，收集到 1 顆星星', 'joke', currentRiddle.question, 'riddle:' + currentRiddle.question);
       });
 
     }
 
-    // === 麥克風與視訊鏡頭模組（依設備自動偵測引導）===
+    // === 麥克風與照鏡子模組（依設備自動偵測引導）===
+    // 照鏡子只是本機鏡像預覽：小奇看不到、不錄影、不上傳；
+    // 只有「拍照問功課」主動拍的照片才會傳給小奇看題目。
     let mediaStream = null;
     let isCameraOn = false;
     let isListeningMic = false;
@@ -2721,6 +2910,28 @@
     let liveConnectedOnce = false;
     let liveSummarySent = false;
     let liveClosingLine = '';
+    let liveAttemptStartedAtMs = 0;
+    // v1.12.0 Live 錯誤回報：fire-and-forget 送後端操作紀錄，
+    // 只送階段/close code/reason/耗時/裝置，不送逐字稿或 token；
+    // 回報失敗不干擾使用者。
+    function reportLiveClientError(stage, detail) {
+      try {
+        const session = (detail && detail.session) || studentSession;
+        const seat = (detail && detail.seat) || kidId;
+        if (!session || !isApiConfigured()) return;
+        void postToBackend({
+          action: 'liveClientError',
+          kid: seat,
+          studentSessionToken: session.studentSessionToken,
+          stage: stage,
+          closeCode: detail && detail.closeCode !== undefined ? detail.closeCode : '',
+          reason: String((detail && detail.reason) || '').slice(0, 200),
+          elapsedMs: liveAttemptStartedAtMs ? Math.max(0, Date.now() - liveAttemptStartedAtMs) : 0,
+          setupComplete: Boolean(detail && detail.setupComplete),
+          userAgent: String(navigator.userAgent || '').slice(0, 160)
+        }).catch(() => {});
+      } catch (e) {}
+    }
     // Live 結束的情境內收尾（v1.11.0）：只說小奇會說的話，
     // 不出現摘要／紀錄／保存等出戲字句，紀錄在背景默默送出。
     const LIVE_CLOSING_LINES = [
@@ -2801,16 +3012,16 @@
       const hasMedia = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
       if (isCameraOn && isListeningMic) {
         dot.className = 'inline-block h-2 w-2 rounded-full bg-emerald-500';
-        txt.textContent = info.label + '：麥克風與鏡頭開啟中';
+        txt.textContent = info.label + '：麥克風與照鏡子開啟中';
       } else if (isCameraOn) {
         dot.className = 'inline-block h-2 w-2 rounded-full bg-emerald-500';
-        txt.textContent = info.label + '：視訊鏡頭開啟中';
+        txt.textContent = info.label + '：照鏡子開啟中（小奇看不到）';
       } else if (isListeningMic) {
         dot.className = 'inline-block h-2 w-2 rounded-full bg-rose-500';
         txt.textContent = info.label + '：正在聽你說話喔…';
       } else if (hasMedia) {
         dot.className = 'inline-block h-2 w-2 rounded-full bg-sky-400';
-        txt.textContent = '偵測到 ' + info.label + '（可開麥克風與鏡頭）';
+        txt.textContent = '偵測到 ' + info.label + '（可開麥克風與照鏡子）';
       } else {
         dot.className = 'inline-block h-2 w-2 rounded-full bg-amber-400';
         txt.textContent = '偵測到 ' + info.label + '（點右邊看開啟方法）';
@@ -2832,11 +3043,11 @@
     function openDeviceGuide(action, reasonMsg) {
       lastGuideAction = action || 'mic';
       const info = detectDeviceInfo();
-      document.getElementById('guideTitle').textContent = action === 'cam' ? '一起打開視訊鏡頭' : '一起打開麥克風';
+      document.getElementById('guideTitle').textContent = action === 'cam' ? '一起打開照鏡子' : '一起打開麥克風';
       document.getElementById('guideDetectedLabel').textContent = '偵測到你的設備：' + info.label;
       document.getElementById('guideDeviceIcon').setAttribute('data-lucide', info.icon);
       document.getElementById('guideReasonBanner').textContent =
-        reasonMsg || '需要按一下「允許」，才能在本機預覽鏡頭，或用語音聊天喔！不懂的話可以請老師幫忙。';
+        reasonMsg || '需要按一下「允許」才能照鏡子（畫面只在這台裝置上顯示，小奇看不到、不上傳），或用麥克風語音聊天喔！不懂的話可以請老師幫忙。';
       renderGuideSteps(info.key);
       const modal = document.getElementById('deviceGuideModal');
       modal.classList.remove('hidden');
@@ -2851,7 +3062,7 @@
     }
 
     function explainMediaError(err, action) {
-      const target = action === 'cam' ? '視訊鏡頭' : '麥克風';
+      const target = action === 'cam' ? '照鏡子鏡頭' : '麥克風';
       if (!err) return '目前沒辦法打開' + target + '，請照下面步驟試試看。';
       const name = err.name || '';
       if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
@@ -2884,7 +3095,7 @@
       if (badge) badge.classList.add('hidden');
       const mf1 = document.getElementById('mirrorFrame');
       if (mf1) mf1.classList.remove('cam-on');
-      if (camText) camText.textContent = '開視訊鏡頭';
+      if (camText) camText.textContent = '照鏡子';
       if (camIcon) camIcon.setAttribute('data-lucide', 'video');
       if (camBtn) {
         camBtn.classList.remove('bg-emerald-500', 'text-white', 'border-emerald-600');
@@ -2897,11 +3108,11 @@
     async function toggleCamera() {
       if (isCameraOn) {
         stopCamera();
-        showToast('已關掉視訊鏡頭');
+        showToast('鏡子收起來囉');
         return;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        openDeviceGuide('cam', '目前這個預覽環境沒有開放視訊權限，在真實裝置上可以照下面步驟打開。');
+        openDeviceGuide('cam', '目前這個預覽環境沒有開放相機權限，在真實裝置上可以照下面步驟打開照鏡子。');
         return;
       }
       try {
@@ -2914,13 +3125,13 @@
         document.getElementById('camLiveBadge').classList.remove('hidden');
         const mf2 = document.getElementById('mirrorFrame');
         if (mf2) mf2.classList.add('cam-on');
-        document.getElementById('camHomeText').textContent = '關掉鏡頭';
+        document.getElementById('camHomeText').textContent = '不照了';
         document.getElementById('camHomeIcon').setAttribute('data-lucide', 'video-off');
         const camBtn = document.getElementById('btnToggleCamHome');
         camBtn.classList.remove('bg-sky-50', 'text-sky-700', 'border-sky-200');
         camBtn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600');
         updateDeviceStatusBar();
-        showToast('鏡頭打開囉！只在這台裝置預覽，不會錄影。');
+        showToast('照鏡子囉！小奇看不到這個畫面，只在這台裝置上顯示，不錄影、不上傳。');
         if (window.lucide) lucide.createIcons();
       } catch (err) {
         openDeviceGuide('cam', explainMediaError(err, 'cam'));
@@ -3140,7 +3351,8 @@
       const turns = liveTurnCount;
       const session = studentSession;
       const seat = kidId;
-      liveSessionLines = [];
+      // v1.12.0：逐字稿保留到送出成功才清，失敗退避重試。
+      const savedLines = liveSessionLines;
       liveConnectedOnce = false;
       liveStartedAtMs = 0;
       liveTurnCount = 0;
@@ -3169,14 +3381,31 @@
       };
       if (useBeacon && navigator.sendBeacon) {
         const blob = new Blob([JSON.stringify(payload)], { type: 'text/plain;charset=utf-8' });
-        if (navigator.sendBeacon(GAS_API_URL, blob)) return;
+        if (navigator.sendBeacon(GAS_API_URL, blob)) {
+          if (liveSessionLines === savedLines) liveSessionLines = [];
+          return;
+        }
         // beacon 送不出時落回一般 fetch 嘗試。
       }
-      const attempt = () => postToBackend(payload);
-      attempt()
-        .catch(() => attempt())
-        .then(() => { /* 背景送出完成，前台不顯示任何紀錄字句 */ })
-        .catch(err => console.warn('Live 對談紀錄送出失敗', err));
+      const delays = [0, 2000, 5000];
+      const attempt = (idx) => new Promise((resolve) => setTimeout(resolve, delays[idx]))
+        .then(() => postToBackend(payload))
+        .catch((err) => {
+          if (idx + 1 < delays.length) return attempt(idx + 1);
+          throw err;
+        });
+      attempt(0)
+        .then(() => {
+          if (liveSessionLines === savedLines) liveSessionLines = [];
+          /* 背景送出完成，前台不顯示任何紀錄字句 */
+        })
+        .catch(err => {
+          console.warn('Live 對談紀錄送出失敗', err);
+          reportLiveClientError('summary', {
+            session: session, seat: seat, setupComplete: connected,
+            reason: String((err && err.message) || err || '')
+          });
+        });
     }
 
     function stopLiveConversation(sendSummary, useBeacon) {
@@ -3211,7 +3440,9 @@
       updateMicButtonsUI();
     }
 
-    async function liveStartCapture() {
+    // v1.12.0 連線前先取得麥克風權限與 AudioContext resume，
+    // 權限被拒直接引導，不浪費 token／Live session。
+    async function livePrepareCapture() {
       liveStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
@@ -3219,6 +3450,10 @@
       liveCaptureCtx = new Ctx();
       if (liveCaptureCtx.state === 'suspended') await liveCaptureCtx.resume();
       liveSourceNode = liveCaptureCtx.createMediaStreamSource(liveStream);
+    }
+
+    async function liveStartCapture() {
+      if (!liveStream || !liveCaptureCtx || !liveSourceNode) await livePrepareCapture();
       liveProcessor = liveCaptureCtx.createScriptProcessor(4096, 1, 1);
       const inputRate = liveCaptureCtx.sampleRate;
       liveProcessor.onaudioprocess = (event) => {
@@ -3248,6 +3483,7 @@
         return;
       }
       liveStarting = true;
+      liveAttemptStartedAtMs = Date.now();
       liveStartedAtMs = 0;
       liveTurnCount = 0;
       liveConnectedOnce = false;
@@ -3259,7 +3495,19 @@
       showToast('正在連線即時對談…');
       try {
         stopSpeech();
-        const data = await apiPost('liveToken', {});
+        try {
+          await livePrepareCapture();
+        } catch (micErr) {
+          reportLiveClientError('mic', { reason: String((micErr && micErr.name) || micErr || '') });
+          throw micErr;
+        }
+        let data;
+        try {
+          data = await apiPost('liveToken', {});
+        } catch (tokenErr) {
+          reportLiveClientError('token', { reason: String((tokenErr && (tokenErr.code || tokenErr.message)) || tokenErr || '') });
+          throw tokenErr;
+        }
         const token = String(data.token || '');
         const model = String(data.model || 'gemini-live-1');
         if (!token) throw new Error('後端沒有回傳即時對談 token');
@@ -3267,7 +3515,10 @@
         const ws = new WebSocket(LIVE_WS_BASE + '?access_token=' + encodeURIComponent(token));
         liveWs = ws;
         await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(new Error('即時對談連線逾時')), 15000);
+          const timer = setTimeout(() => {
+            reportLiveClientError('setup', { reason: 'connect timeout 15s' });
+            reject(new Error('即時對談連線逾時'));
+          }, 15000);
           ws.onopen = () => {
             ws.send(JSON.stringify({
               setup: {
@@ -3293,15 +3544,30 @@
             handleLiveServerMessage(msg);
           };
           ws.onerror = () => {
-            if (!liveSetupDone) { clearTimeout(timer); reject(new Error('即時對談連線失敗')); }
+            if (!liveSetupDone) {
+              clearTimeout(timer);
+              reportLiveClientError('ws_connect', { reason: 'websocket error before setup' });
+              reject(new Error('即時對談連線失敗'));
+            } else if (liveMode) {
+              reportLiveClientError('ws_connect', { setupComplete: true, reason: 'websocket error during session' });
+            }
           };
           ws.onclose = (event) => {
             if (!liveSetupDone) {
               clearTimeout(timer);
+              reportLiveClientError('setup', {
+                closeCode: event.code, reason: String(event.reason || '')
+              });
               reject(new Error('即時對談被關閉（代碼 ' + event.code + '）'));
               return;
             }
             if (liveMode) {
+              if (event.code !== 1000) {
+                reportLiveClientError('ws_connect', {
+                  closeCode: event.code, reason: String(event.reason || ''),
+                  setupComplete: true
+                });
+              }
               stopLiveConversation(true);
               /* 結束收尾由小奇泡泡呈現，不跳技術字句 */
             }
@@ -3326,6 +3592,7 @@
           return;
         }
         showToast(message + '，改用語音辨識對談。');
+        reportLiveClientError('fallback', { reason: message });
         startBrowserVoiceConversation(switchToChatAfter);
       }
     }
@@ -3395,7 +3662,7 @@
     document.getElementById('btnToggleMicHome').addEventListener('click', () => toggleMicListening(true));
     document.getElementById('btnChatMic').addEventListener('click', () => toggleMicListening(false));
     document.getElementById('btnChatPhoto').addEventListener('click', () => {
-      showToast('只拍題目就好，不要拍到臉和名字喔。照片只用來回答問題，不會保存。');
+      showToast('只拍題目就好，不要拍到臉和名字喔。照片會傳給小奇看題目，不會保存。');
       document.getElementById('chatPhotoInput').click();
     });
     document.getElementById('chatPhotoInput').addEventListener('change', (event) => {
